@@ -1,16 +1,7 @@
-# Projekt zarzadzania majatkiem
+# Lupine AMS
 
-Szkielet aplikacji Django przygotowany pod dalszy rozwoj systemu biznesowego.
+Aplikacja Django do zarządzania majątkiem.
 
-## Uruchomienie
+Start agenta: [AGENTS.md](AGENTS.md) → [pamięć produktu](PROJECT_MEMORY.md) → [rozwój i uruchomienie](docs/development.md).
 
-1. Zainstaluj zaleznosci:
-   `py -m pip install -r requirements.txt`
-2. Wygeneruj migracje:
-   `py manage.py makemigrations`
-3. Zastosuj migracje:
-   `py manage.py migrate`
-4. Utworz konto administratora:
-   `py manage.py createsuperuser`
-5. Uruchom serwer:
-   `py manage.py runserver`
+Instrukcja rozwoju zawiera polecenia dla Windows, macOS i Linux, zasady wyboru gałęzi oraz przekazania pracy między komputerami. Repozytorium nie zawiera prywatnej dokumentacji operacyjnej ani danych klientów. Stan kodu nie oznacza stanu wdrożenia.

@@ -33,3 +33,33 @@ Thumbs.db
 # Local logs and scanner scratch files
 *.log
 /test_*.txt
+
+# Portable development / private operational material
+.venv/
+.env.*
+!.env.example
+/.private/
+/clients/
+/backups/
+/imports/
+/exports/
+/archive/
+/docs/clients/
+/docs/operations-private/
+/CODEX_PROJECT_MEMORY.md
+config/client_settings.py
+client-secrets.json
+credentials.json
+*.sqlite3
+*.sqlite3-*
+*.dump
+*.backup
+*.sql
+*.sql.gz
+*.pem
+*.key
+*.p12
+*.pfx
+/AGENTS.override.md
+/.codex/
+/.codex-log/
