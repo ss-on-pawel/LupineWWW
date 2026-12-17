@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}{{ location.name }}{% endblock %}
+
+{% block extra_head %}
+    <style>
+        .location-detail-shell {
+            --location-line: 1px solid rgba(15, 23, 42, 0.1);
+            display: grid;
+            gap: 10px;
+        }
+        .location-object-header {
+            display: grid;
+            gap: 10px;
+            padding: 18px;
+            border: var(--location-line);
+            background: rgba(255, 255, 255, 0.88);
+        }
+        .location-detail-kicker,
+        .location-detail-section-label,
+        .location-detail-item-label {
+            margin: 0;
+            color: var(--app-muted);
+            font-family: var(--mono-font);
+            font-size: 0.72rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+        .location-detail-title {
+            margin: 0;
+            color: #0f1720;
+            font-size: 1.75rem;
+            line-height: 1.12;
+            letter-spacing: 0;
+        }
+        .location-detail-path {
+            margin: 0;
+            color: var(--app-muted);
+            font-size: 0.94rem;
+            line-height: 1.55;
+        }
+        .location-meta-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .location-meta-pill {
+            display: inline-flex;
+            align-items: center;
+            max-width: 100%;
+            min-height: 30px;
+            padding: 0 10px;
+            border: var(--location-line);
+            border-radius: 999px;
+            background: rgba(248, 250, 252, 0.84);
+            color: #314154;
+            font-family: var(--mono-font);
+            font-size: 0.76rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            overflow-wrap: anywhere;
+        }
+        .location-detail-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 5px 0 6px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .location-detail-delete-form {
+            display: inline-flex;
+            margin: 0;
+        }
+        .location-detail-card {
+            padding: 16px;
+            border: var(--location-line);
+            background: rgba(255, 255, 255, 0.88);
+        }
+        .location-detail-section-title {
+            margin: 6px 0 0;
+            font-size: 1.1rem;
+            line-height: 1.25;
+            letter-spacing: 0;
+        }
+        .location-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0;
+            margin-top: 12px;
+            border-top: var(--location-line);
+            border-left: var(--location-line);
+            background: rgba(255, 255, 255, 0.72);
+        }
+        .location-detail-item {
+            min-height: 66px;
+            padding: 12px 14px;
+            border-right: var(--location-line);
+            border-bottom: var(--location-line);
+        }
+        .location-detail-item.is-wide {
+            grid-column: 1 / -1;
+        }
+        .location-detail-item-value {
+            margin: 7px 0 0;
+            color: #101828;
+            font-size: 0.96rem;
+            line-height: 1.45;
+            font-weight: 600;
+        }
+        .location-detail-item-value.is-mono {
+            font-family: var(--mono-font);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .location-assets-table-wrap {
+            margin-top: 12px;
+            overflow-x: auto;
+            border: var(--location-line);
+        }
+        .location-assets-table {
+            width: 100%;
+            min-width: 760px;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .location-assets-table th,
+        .location-assets-table td {
+            padding: 9px 11px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            text-align: left;
+            vertical-align: top;
+        }
+        .location-assets-table th {
+            color: var(--app-muted);
+            font-family: var(--mono-font);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            background: rgba(248, 250, 252, 0.92);
+            white-space: nowrap;
+        }
+        .location-assets-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+        .location-assets-table tbody tr:hover td {
+            background: rgba(248, 250, 252, 0.72);
+        }
+        .location-assets-code {
+            font-family: var(--mono-font);
+            color: #344054;
+            font-size: 0.86rem;
+            white-space: nowrap;
+        }
+        .location-assets-name {
+            color: #101828;
+            font-weight: 600;
+        }
+        .location-assets-status {
+            color: #344054;
+        }
+        .location-assets-empty {
+            margin: 12px 0 0;
+            color: var(--app-muted);
+            line-height: 1.5;
+        }
+        @media (max-width: 780px) {
+            .location-detail-grid {
+                grid-template-columns: 1fr;
+            }
+            .location-detail-item.is-wide {
+                grid-column: auto;
+            }
+        }
+        @media (max-width: 700px) {
+            .location-object-header,
+            .location-detail-card {
+                border-left: 0;
+                border-right: 0;
+                margin-left: -16px;
+                margin-right: -16px;
+            }
+            .location-assets-table th,
+            .location-assets-table td {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <section class="location-detail-shell">
+        <header class="location-object-header app-page-header">
+            <h1 class="app-page-title location-detail-title">{{ location.name }}</h1>
+            <p class="location-detail-path">{{ location.path }}</p>
+            <div class="location-meta-row" aria-label="Metadane lokalizacji">
+                <span class="location-meta-pill">Kod: {{ location.code }}</span>
+                <span class="location-meta-pill">Nadrzędna: {{ location.parent_name|default:"-" }}</span>
+                <span class="location-meta-pill">Środki: {{ assigned_assets_count }}</span>
+            </div>
+        </header>
+
+        <div class="location-detail-actions" aria-label="Akcje lokalizacji">
+            <a class="ui-btn ui-btn--primary" href="{% url 'locations:update' location.id %}">Edytuj</a>
+            <a class="ui-btn ui-btn--success" href="{% url 'locations:create-child' location.id %}">Dodaj podrzędną</a>
+            {% if can_print %}
+                <a class="ui-btn ui-btn--secondary" href="{% url 'locations:labels-pdf' %}?ids={{ location.id }}" target="_blank" rel="noopener">Drukuj etykietę</a>
+            {% endif %}
+            <a class="ui-btn ui-btn--secondary" href="{% url 'locations:list' %}">Wróć do listy</a>
+            <form class="location-detail-delete-form" method="post" action="{% url 'locations:delete' location.id %}">
+                {% csrf_token %}
+                <button class="ui-btn ui-btn--danger" type="submit">Usuń</button>
+            </form>
+        </div>
+
+        <section class="location-detail-card" aria-labelledby="location-info-title">
+            <p class="location-detail-section-label">Dane</p>
+            <h2 id="location-info-title" class="location-detail-section-title">Dane lokalizacji</h2>
+            <div class="location-detail-grid">
+                <div class="location-detail-item">
+                    <p class="location-detail-item-label">Nazwa</p>
+                    <p class="location-detail-item-value">{{ location.name }}</p>
+                </div>
+                <div class="location-detail-item">
+                    <p class="location-detail-item-label">Kod</p>
+                    <p class="location-detail-item-value is-mono">{{ location.code }}</p>
+                </div>
+                <div class="location-detail-item">
+                    <p class="location-detail-item-label">Lokalizacja nadrzędna</p>
+                    <p class="location-detail-item-value">{{ location.parent_name|default:"-" }}</p>
+                </div>
+                <div class="location-detail-item is-wide">
+                    <p class="location-detail-item-label">Pełna ścieżka</p>
+                    <p class="location-detail-item-value">{{ location.path }}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="location-detail-card" aria-labelledby="location-content-title">
+            <p class="location-detail-section-label">Zawartość</p>
+            <h2 id="location-content-title" class="location-detail-section-title">Środki w lokalizacji ({{ assigned_assets_count }})</h2>
+            {% if assigned_assets %}
+                <div class="location-assets-table-wrap">
+                    <table class="location-assets-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Nr inwentarzowy</th>
+                                <th scope="col">Nazwa</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Lokalizacja</th>
+                                <th scope="col">Akcje</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for asset in assigned_assets %}
+                                <tr>
+                                    <td data-label="Nr inwentarzowy">
+                                        <span class="location-assets-code">{{ asset.inventory_number }}</span>
+                                    </td>
+                                    <td data-label="Nazwa">
+                                        <span class="location-assets-name">{{ asset.name }}</span>
+                                    </td>
+                                    <td data-label="Status">
+                                        <span class="location-assets-status">{{ asset.get_status_display }}</span>
+                                    </td>
+                                    <td data-label="Lokalizacja">
+                                        <span class="location-assets-status">{{ asset.location|default:"-" }}</span>
+                                    </td>
+                                    <td data-label="Akcje">
+                                        <a class="ui-btn ui-btn--secondary" href="{% url 'assets:detail' asset.id %}">Otwórz</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="location-assets-empty">Brak środków przypisanych do tej lokalizacji.</p>
+            {% endif %}
+        </section>
+    </section>
+{% endblock %}

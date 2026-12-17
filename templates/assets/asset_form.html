@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title|default:"Dodaj składnik majątku" }}{% endblock %}
+
+{% block content %}
+    <form method="post">
+        {% csrf_token %}
+        {% if member_form %}{{ member_form.as_p }}{% endif %}
+        {{ form.expected_updated_at }}
+        {{ form.is_active.as_hidden }}
+        {{ form.last_inventory_date.as_hidden }}
+
+        <section class="card">
+            <h1 class="app-page-title app-page-title--standalone">{{ page_title|default:"Nowy składnik majątku" }}</h1>
+            {% if component_parent %}<p class="intro">Element zestawu: <strong>{{ component_parent.name }}</strong>. Numer inwentarzowy i kod z kolejną końcówką są nadawane automatycznie przy zapisie. Uzupełnij pozostałe dane. Anulowanie nie tworzy kartoteki ani zestawu.</p>{% endif %}
+
+            {% if form.non_field_errors %}
+                <ul class="errorlist">
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <h3 class="section-title">Dane podstawowe</h3>
+            <div class="form-grid">
+                <div class="form-field">
+                    {{ form.inventory_number.label_tag }}
+                    {{ form.inventory_number }}
+                    {% if form.inventory_number.help_text %}<div class="helptext">{{ form.inventory_number.help_text }}</div>{% endif %}
+                    {{ form.inventory_number.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.name.label_tag }}
+                    {{ form.name }}
+                    {{ form.name.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.asset_type.label_tag }}
+                    {{ form.asset_type }}
+                    {{ form.asset_type.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.barcode.label_tag }}
+                    {{ form.barcode }}
+                    {% if form.barcode.help_text %}<div class="helptext">{{ form.barcode.help_text }}</div>{% endif %}
+                    {{ form.barcode.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.status.label_tag }}
+                    {{ form.status }}
+                    {{ form.status.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.current_quantity.label_tag }}
+                    {{ form.current_quantity }}
+                    {{ form.current_quantity.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.category.label_tag }}
+                    {{ form.category }}
+                    {{ form.category.errors }}
+                </div>
+                {{ form.is_catalogued.as_hidden }}
+                <div class="form-field field-wide">
+                    {{ form.description.label_tag }}
+                    {{ form.description }}
+                    {{ form.description.errors }}
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h3 class="section-title">Organizacyjne</h3>
+            <div class="form-grid">
+                <div class="form-field">
+                    {{ form.location_fk.label_tag }}
+                    {{ form.location_fk }}
+                    {{ form.location_fk.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.room.label_tag }}
+                    {{ form.room }}
+                    {{ form.room.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.organizational_unit.label_tag }}
+                    {{ form.organizational_unit }}
+                    {{ form.organizational_unit.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.department.label_tag }}
+                    {{ form.department }}
+                    {{ form.department.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.responsible_person.label_tag }}
+                    {{ form.responsible_person }}
+                    {{ form.responsible_person.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.current_user.label_tag }}
+                    {{ form.current_user }}
+                    {{ form.current_user.errors }}
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h3 class="section-title">Techniczne</h3>
+            <div class="form-grid">
+                <div class="form-field">
+                    {{ form.manufacturer.label_tag }}
+                    {{ form.manufacturer }}
+                    {{ form.manufacturer.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.model.label_tag }}
+                    {{ form.model }}
+                    {{ form.model.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.serial_number.label_tag }}
+                    {{ form.serial_number }}
+                    {{ form.serial_number.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.technical_condition.label_tag }}
+                    {{ form.technical_condition }}
+                    {{ form.technical_condition.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.external_id.label_tag }}
+                    {{ form.external_id }}
+                    {{ form.external_id.errors }}
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h3 class="section-title">Finansowe</h3>
+            <div class="form-grid">
+                <div class="form-field">
+                    {{ form.purchase_date.label_tag }}
+                    {{ form.purchase_date }}
+                    {{ form.purchase_date.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.commissioning_date.label_tag }}
+                    {{ form.commissioning_date }}
+                    {{ form.commissioning_date.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.purchase_value.label_tag }}
+                    {{ form.purchase_value }}
+                    {% if form.purchase_value.help_text %}<div class="helptext">{{ form.purchase_value.help_text }}</div>{% endif %}
+                    {{ form.purchase_value.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.ot_document_number.label_tag }}
+                    {{ form.ot_document_number }}
+                    {{ form.ot_document_number.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.invoice_number.label_tag }}
+                    {{ form.invoice_number }}
+                    {% if form.invoice_number.help_text %}<div class="helptext">{{ form.invoice_number.help_text }}</div>{% endif %}
+                    {{ form.invoice_number.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.cost_center.label_tag }}
+                    {{ form.cost_center }}
+                    {{ form.cost_center.errors }}
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h3 class="section-title">Eksploatacja</h3>
+            <div class="form-grid">
+                <div class="form-field">
+                    {{ form.next_review_date.label_tag }}
+                    {{ form.next_review_date }}
+                    {{ form.next_review_date.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.warranty_until.label_tag }}
+                    {{ form.warranty_until }}
+                    {{ form.warranty_until.errors }}
+                </div>
+                <div class="form-field">
+                    {{ form.insurance_until.label_tag }}
+                    {{ form.insurance_until }}
+                    {{ form.insurance_until.errors }}
+                </div>
+                <div class="form-field">
+                    <label>Data ostatniej inwentaryzacji</label>
+                    <div class="detail-value is-mono">{{ form.instance.last_inventory_date|date:"Y-m-d"|default:"—" }}</div>
+                    {{ form.last_inventory_date.errors }}
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="actions">
+                <button class="ui-btn ui-btn--primary" type="submit">{% if member_form %}Zapisz i dołącz{% else %}Zapisz składnik{% endif %}</button>
+                <a class="ui-btn ui-btn--secondary" href="{% url 'assets:list' %}">Wróć do ewidencji</a>
+            </div>
+        </section>
+    </form>
+{% endblock %}

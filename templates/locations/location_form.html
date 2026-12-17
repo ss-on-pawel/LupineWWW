@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }}{% endblock %}
+
+{% block extra_head %}
+    <style>
+        .location-form-page {
+            display: grid;
+            gap: 10px;
+        }
+        .location-form-header {
+            display: grid;
+            gap: 6px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+        }
+        .location-form-kicker,
+        .location-form-label {
+            margin: 0;
+            color: var(--app-muted);
+            font-family: var(--mono-font);
+            font-size: 0.72rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+        .location-form-title {
+            margin: 0;
+            font-size: 1.55rem;
+            line-height: 1.15;
+            letter-spacing: 0;
+        }
+        .location-form-description {
+            margin: 0;
+            max-width: 680px;
+            color: var(--app-muted);
+            font-size: 0.94rem;
+            line-height: 1.55;
+        }
+        .location-form-context {
+            display: grid;
+            gap: 6px;
+            max-width: 760px;
+            padding: 12px 14px;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: rgba(248, 250, 252, 0.76);
+        }
+        .location-form-context p {
+            margin: 0;
+            line-height: 1.55;
+        }
+        .location-form-shell {
+            max-width: 760px;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: rgba(255, 255, 255, 0.88);
+            padding: 16px;
+        }
+        .location-form {
+            display: grid;
+            gap: 16px;
+        }
+        .location-form-section {
+            display: grid;
+            gap: 14px;
+        }
+        .location-form-field {
+            display: grid;
+            gap: 8px;
+        }
+        .location-form-field input::placeholder {
+            color: #98a2b3;
+            opacity: 1;
+        }
+        .location-form-help {
+            margin: 0;
+            color: var(--app-muted);
+            font-size: 0.92rem;
+            line-height: 1.55;
+        }
+        .location-form-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 2px;
+        }
+        @media (max-width: 700px) {
+            .location-form-shell,
+            .location-form-context {
+                margin-left: -16px;
+                margin-right: -16px;
+                border-left: 0;
+                border-right: 0;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <section class="location-form-page">
+        <header class="location-form-header app-page-header">
+            <h1 class="app-page-title location-form-title">{{ form_title }}</h1>
+        </header>
+
+        {% if parent_location %}
+            <section class="location-form-context" aria-label="Kontekst lokalizacji nadrzędnej">
+                <p class="location-form-label">Kontekst</p>
+                <p>Lokalizacja nadrzędna: <strong>{{ parent_location.name }}</strong></p>
+            </section>
+        {% endif %}
+
+        <section class="location-form-shell" aria-labelledby="location-form-section-title">
+            <form class="location-form" method="post">
+                {% csrf_token %}
+                <div class="location-form-section">
+                    <p class="location-form-label" id="location-form-section-title">Dane lokalizacji</p>
+                    <div class="location-form-field">
+                        <label for="{{ form.name.id_for_label }}">Nazwa</label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                            {{ form.name.errors }}
+                        {% endif %}
+                    </div>
+                    <div class="location-form-field">
+                        {{ form.code.label_tag }}{{ form.code }}{{ form.code.errors }}
+                    </div>
+                    <p class="location-form-help" id="location-code-help">{% if form.instance.pk %}Możesz zmienić kod. Puste pole zachowa dotychczasowy kod.{% else %}Wyszarzony kod jest podpowiedzią. Pozostaw pole puste, aby nadać kod automatycznie, lub wpisz własny.{% endif %} Kod musi być wolny w całej bazie środków i lokalizacji.</p>
+                </div>
+
+                <div class="location-form-actions">
+                    <button class="ui-btn ui-btn--primary" type="submit">Zapisz</button>
+                    <a class="ui-btn ui-btn--secondary" href="{{ cancel_url }}">Anuluj</a>
+                </div>
+            </form>
+        </section>
+    </section>
+{% endblock %}

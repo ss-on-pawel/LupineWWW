@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Rozpocznij inwentaryzację{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'lupine/inventory-start.css' %}?v=20261122-layout-2">
+{% endblock %}
+
+{% block content %}
+<section class="inventory-start-page">
+    <header class="inventory-start-header app-page-header">
+        <h1 class="app-page-title">Rozpocznij inwentaryzację</h1>
+        <a class="inventory-back" href="{% url 'inventory:session-list' %}"><span aria-hidden="true">←</span> Inwentaryzacje</a>
+    </header>
+
+    <form id="inventory-start-form" class="inventory-start-form" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="inventory-errors inventory-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+        <div class="inventory-start-fields">
+            <section class="inventory-panel" aria-labelledby="inventory-scope-title">
+                <header class="inventory-panel-heading">
+                    <span class="inventory-section-number" aria-hidden="true">01</span>
+                    <h2 id="inventory-scope-title">Zakres spisu</h2>
+                </header>
+                <div class="inventory-panel-body">
+                    {% if can_configure_scope %}
+                        {% if form.branch %}
+                            <div class="inventory-branch-field">
+                                <label class="inventory-field-label" for="{{ form.branch.id_for_label }}">{{ form.branch.label }}</label>
+                                {{ form.branch }}
+                                {% if form.branch.errors %}<div class="inventory-errors" role="alert">{{ form.branch.errors }}</div>{% endif %}
+                            </div>
+                        {% endif %}
+                        <fieldset class="inventory-scope-options">
+                            <legend class="inventory-field-label">Lokalizacje do objęcia spisem</legend>
+                            <div class="inventory-scope-switch">
+                                {% for radio in form.scope_mode %}
+                                    <label class="inventory-scope-option">
+                                        {{ radio.tag }}
+                                        <span>
+                                            <strong>{% if radio.data.value == 'all' %}Wszystkie lokalizacje{% else %}Wybrane lokalizacje{% endif %}</strong>
+                                            <small>{% if radio.data.value == 'all' %}<span id="inventory-all-caption">Cały dostępny zakres</span>{% else %}Wskaż miejsca w strukturze{% endif %}</small>
+                                        </span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </fieldset>
+                        {% if form.scope_mode.errors %}<div class="inventory-errors" role="alert">{{ form.scope_mode.errors }}</div>{% endif %}
+                        {% if form.root_locations.errors %}<div class="inventory-errors" role="alert">{{ form.root_locations.errors }}</div>{% endif %}
+
+                        <div class="inventory-location-picker" id="inventory-location-picker">
+                            <label class="inventory-sr-only" for="inventory-location-search">Szukaj lokalizacji po nazwie, ścieżce lub kodzie</label>
+                            <div class="inventory-search-field">
+                                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+                                <input id="inventory-location-search" type="search" placeholder="Szukaj nazwy lub kodu lokalizacji…" autocomplete="off">
+                            </div>
+                            <div class="inventory-location-toolbar">
+                                <span id="inventory-selection-count" class="inventory-muted"></span>
+                                <div class="inventory-small-actions" aria-label="Wybór lokalizacji">
+                                    <button type="button" class="inventory-text-action" id="inventory-select-all">Zaznacz wszystkie</button>
+                                    <button type="button" class="inventory-text-action" id="inventory-clear-all">Wyczyść</button>
+                                </div>
+                            </div>
+                            <div class="inventory-location-tree" role="group" aria-label="Dostępne lokalizacje">
+                                {% for row in location_rows %}
+                                    <div class="inventory-location-row" data-location="{{ row.location.pk }}" data-search="{{ row.path }} {{ row.location.code }}" style="--location-indent: {{ row.indent }}px">
+                                        <label>
+                                            {{ row.checkbox.tag }}
+                                            <span class="inventory-location-label">
+                                                <span class="inventory-location-path" title="{{ row.path }}">{{ row.location.name }}</span>
+                                                <small>{{ row.location.code }}{% if not row.location.is_active %} · Nieaktywna{% endif %}<span class="inventory-inherited-note"> · Zakres nadrzędny</span><span class="inventory-search-context"> · {{ row.path }}</span></small>
+                                            </span>
+                                        </label>
+                                    </div>
+                                {% empty %}<p class="inventory-empty">Brak dostępnych lokalizacji.</p>{% endfor %}
+                                <p id="inventory-no-locations" class="inventory-empty" hidden>Brak lokalizacji pasujących do wyszukiwania.</p>
+                            </div>
+                            <p class="inventory-hint">Zaznaczenie lokalizacji obejmuje również wszystkie miejsca pod nią.</p>
+                        </div>
+                    {% else %}
+                        <p class="inventory-assigned-note">Rozpoczniesz nową inwentaryzację w swoim dostępnym zakresie.</p>
+                        {% if user_root_locations %}
+                            <ul class="inventory-assigned-locations">
+                                {% for location in user_root_locations %}<li>{{ location.path }}</li>{% endfor %}
+                            </ul>
+                        {% else %}<p class="inventory-hint">Brak przypisanych lokalizacji.</p>{% endif %}
+                    {% endif %}
+                </div>
+            </section>
+
+            {% if can_configure_scope %}
+                <section class="inventory-panel" aria-labelledby="inventory-types-title">
+                    <header class="inventory-panel-heading">
+                        <span class="inventory-section-number" aria-hidden="true">02</span>
+                        <h2 id="inventory-types-title">Rodzaje środków</h2>
+                        <div class="inventory-small-actions" aria-label="Wybór rodzajów środków">
+                            <button type="button" class="inventory-text-action" id="inventory-types-all">Wszystkie</button>
+                            <button type="button" class="inventory-text-action" id="inventory-types-clear">Wyczyść</button>
+                        </div>
+                    </header>
+                    <div class="inventory-panel-body">
+                        {% if form.asset_types.errors %}<div class="inventory-errors" role="alert">{{ form.asset_types.errors }}</div>{% endif %}
+                        <div class="inventory-type-grid" role="group" aria-labelledby="inventory-types-title">
+                            {% for checkbox in form.asset_types %}
+                                <label class="inventory-type-option">{{ checkbox.tag }} <span>{{ checkbox.choice_label }}</span></label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </section>
+            {% endif %}
+            <noscript><p class="inventory-hint">Po zmianie wyboru użyj „Sprawdź zakres”, aby odświeżyć podsumowanie. W trybie wszystkich lokalizacji zaznaczenia na liście nie zmieniają zakresu.</p></noscript>
+        </div>
+
+        <aside class="inventory-summary" aria-labelledby="inventory-summary-title">
+            <header class="inventory-panel-heading">
+                <h2 id="inventory-summary-title">Podsumowanie</h2>
+                <span class="inventory-summary-status" id="inventory-summary-status" data-state="{% if scope_summary %}ready{% else %}idle{% endif %}">{% if scope_summary %}{% if scope_summary.asset_count %}Gotowe{% else %}Pusty zakres{% endif %}{% else %}Do sprawdzenia{% endif %}</span>
+            </header>
+            <div class="inventory-summary-body">
+                <div id="inventory-summary-content" aria-live="polite" aria-atomic="true">
+                    {% if scope_summary %}
+                        <div class="inventory-summary-stats">
+                            <div><span class="inventory-stat-value" data-stat="locations">{{ scope_summary.location_count }}</span><span class="inventory-stat-label">Lokalizacje</span></div>
+                            <div><span class="inventory-stat-value" data-stat="assets">{{ scope_summary.asset_count }}</span><span class="inventory-stat-label">Aktywne kartoteki</span></div>
+                        </div>
+                        <dl class="inventory-summary-details">
+                            <div><dt>Zakres</dt><dd class="inventory-summary-roots">{{ scope_summary.roots|join:", " }}</dd></div>
+                            <div><dt>Rodzaje środków</dt><dd>{{ scope_summary.asset_types|join:", " }}</dd></div>
+                        </dl>
+                        {% if not scope_summary.asset_count %}<p class="inventory-summary-message">Wybrany zakres nie zawiera aktywnych kartotek wskazanych rodzajów.</p>{% endif %}
+                    {% else %}
+                        <div class="inventory-summary-stats" aria-hidden="true"><div><span class="inventory-stat-value">—</span><span class="inventory-stat-label">Lokalizacje</span></div><div><span class="inventory-stat-value">—</span><span class="inventory-stat-label">Aktywne kartoteki</span></div></div>
+                        <p class="inventory-summary-message">Sprawdź zakres przed rozpoczęciem spisu.</p>
+                    {% endif %}
+                </div>
+                <button class="inventory-text-action inventory-preview-action" type="submit" name="action" value="preview" id="inventory-preview">Sprawdź zakres <span aria-hidden="true">↻</span></button>
+            </div>
+            <div class="inventory-start-submit">
+                <p class="inventory-hint">Kartoteki bez przypisanej lokalizacji nie zostaną objęte spisem.</p>
+                <button class="ui-btn ui-btn--success" type="submit" name="action" value="start">Rozpocznij inwentaryzację <span aria-hidden="true">→</span></button>
+                <a class="inventory-cancel" href="{% url 'inventory:session-list' %}">Anuluj</a>
+            </div>
+        </aside>
+    </form>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+    {% if start_tree %}{{ start_tree|json_script:"inventory-start-tree" }}{% endif %}
+    <script src="{% static 'lupine/inventory-start.js' %}?v=20261122-layout-2" defer></script>
+{% endblock %}

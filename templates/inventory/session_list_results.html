@@ -1,0 +1,6 @@
+<div class="inventory-session-result-notes">
+    <span>Bez odczytu: <strong>{{ session.progress.no_read_count }}</strong></span>
+    <span>Inna lokalizacja: <strong>{{ session.progress.wrong_location_count }}</strong></span>
+    {% if session.progress.unknown_code_count %}<span class="inventory-result-warning">Nieznane kody: <strong>{{ session.progress.unknown_code_count }}</strong></span>{% endif %}
+    {% if session.progress.found_out_of_scope_count %}<span class="inventory-result-warning">Poza zakresem: <strong>{{ session.progress.found_out_of_scope_count }}</strong></span>{% endif %}
+</div>

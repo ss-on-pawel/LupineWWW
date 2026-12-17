@@ -1,0 +1,4 @@
+# Local synthetic tests only; not production requirements.
+-r requirements.txt
+pypdf>=5
+tzdata

@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{{ branch.location.name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'lupine/branches.css' %}?v=20261121-filie-polish">{% endblock %}
+{% block content %}{% include 'locations/branch_header.html' %}<section class="branches branch-info">
+<h2>Lokalizacje</h2><ul>{% for location in locations %}<li><a href="{% url 'locations:detail' location.pk %}">{{ location.name }}</a> <span class="branch-code">{{ location.code }}</span></li>{% endfor %}</ul>
+</section>{% endblock %}

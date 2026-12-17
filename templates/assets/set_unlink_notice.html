@@ -1,0 +1,3 @@
+{% if unlink_parent %}
+<p><strong>Wartość {% if unlink_parent.purchase_value != None %}{{ unlink_parent.purchase_value|floatformat:2 }} zł{% else %}nieustalona{% endif %} pozostanie na kartotece „{{ unlink_parent.name }}” ({{ unlink_parent.barcode }}).</strong> Wartości nie zostaną podzielone ani przeniesione. Odłączone elementy staną się samodzielnymi kartotekami z dotychczasowymi wartościami i własnymi numerami inwentarzowymi; pusty własny numer pozostanie pusty. Włączona amortyzacja lub zapisane parametry planu wymagają osobnego uzgodnienia finansowego.</p>
+{% endif %}

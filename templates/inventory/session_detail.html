@@ -1,0 +1,1247 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ session.number }}{% endblock %}
+
+{% block extra_head %}
+    <style>
+        .inventory-page {
+            display: grid;
+            gap: 12px;
+            width: calc(100vw - 32px);
+            max-width: none;
+            margin-left: calc(50% - 50vw + 16px);
+            margin-right: calc(50% - 50vw + 16px);
+        }
+
+        .inventory-layout-shell,
+        .inventory-layout-table {
+            display: grid;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .inventory-layout-table {
+            overflow-x: clip;
+        }
+
+        .inventory-session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 14px 16px;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: rgba(255, 255, 255, 0.88);
+        }
+
+        .inv-header-main {
+            display: grid;
+            gap: 7px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .inv-mobile-scan-block {
+            display: grid;
+            gap: 5px;
+            align-self: flex-start;
+            min-width: 200px;
+            max-width: 320px;
+            flex-shrink: 0;
+        }
+
+        .inv-mobile-scan-label {
+            margin: 0;
+            color: var(--app-muted);
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-size: 0.69rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .inv-mobile-scan-input-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .inv-mobile-scan-url {
+            flex: 1;
+            min-width: 0;
+            padding: 5px 8px;
+            border: 1px solid rgba(15, 23, 42, 0.15);
+            border-radius: 3px;
+            background: #f8fafc;
+            color: #475467;
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-size: 0.69rem;
+            outline: none;
+            cursor: text;
+        }
+
+        .inv-mobile-scan-copy {
+            flex-shrink: 0;
+            padding: 5px 10px;
+            font-size: 0.78rem;
+            line-height: 1.4;
+            min-height: unset;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 600px) {
+            .inv-mobile-scan-block {
+                width: 100%;
+                max-width: none;
+            }
+        }
+
+        .inventory-session-kicker {
+            margin: 0;
+            color: var(--app-muted);
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-size: 0.72rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .inventory-session-title-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            align-items: center;
+        }
+
+        .inventory-session-header h1 {
+            margin: 0;
+            font-size: 1.55rem;
+            line-height: 1.15;
+            letter-spacing: 0;
+        }
+
+        .inventory-session-description {
+            margin: 0;
+            max-width: 720px;
+            color: var(--muted);
+            font-size: 0.94rem;
+            line-height: 1.55;
+        }
+
+        .inventory-status-pill-session {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+            padding: 0 10px;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: #f8fafc;
+            color: #475467;
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .inventory-session-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0;
+            border-top: 1px solid rgba(15, 23, 42, 0.1);
+            border-left: 1px solid rgba(15, 23, 42, 0.1);
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        .inventory-session-meta-item {
+            min-height: 58px;
+            padding: 10px 12px;
+            border-right: 1px solid rgba(15, 23, 42, 0.1);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+        }
+
+        .inventory-session-meta-item.is-wide {
+            grid-column: span 2;
+        }
+
+        .inventory-session-meta-label,
+        .inventory-session-kpi-label {
+            margin: 0;
+            color: var(--muted);
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-size: 0.69rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .inventory-session-meta-value {
+            margin: 6px 0 0;
+            color: #101828;
+            font-size: 0.9rem;
+            line-height: 1.35;
+            font-weight: 700;
+        }
+
+        .inventory-session-actions {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 5px 0 6px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        .inventory-session-action-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .inventory-session-action-group form {
+            margin: 0;
+        }
+
+        .inventory-kpi-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+            gap: 0;
+            overflow: hidden;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: #ffffff;
+        }
+
+        .inventory-kpi-item {
+            min-width: 0;
+            padding: 8px 10px;
+            border-right: 1px solid rgba(15, 23, 42, 0.1);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        .inventory-session-kpi-value {
+            margin: 5px 0 0;
+            color: #101828;
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-size: 1rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .inventory-session-messages {
+            display: grid;
+            gap: 8px;
+        }
+
+        .inventory-status-message {
+            margin: 0;
+            padding: 10px 12px;
+            border: 1px solid rgba(146, 64, 14, 0.18);
+            background: #fffbeb;
+            color: #92400e;
+            font-size: 0.9rem;
+            line-height: 1.45;
+        }
+
+        .inventory-status-message.is-applied {
+            border-color: rgba(22, 101, 52, 0.18);
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .inventory-section {
+            display: grid;
+            gap: 7px;
+        }
+
+        .inventory-section h2 {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+
+        .inventory-table-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 8px 0;
+        }
+
+        .inventory-table-pagination-summary {
+            color: var(--app-muted);
+            font-size: 0.84rem;
+        }
+
+        .inventory-table-pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .inventory-table-wrap {
+            position: relative;
+            overflow-x: auto;
+            overflow-y: visible;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: #ffffff;
+            overscroll-behavior-x: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .inventory-table {
+            width: max-content;
+            min-width: 760px;
+            border-collapse: separate;
+            border-spacing: 0;
+            table-layout: fixed;
+            background: #ffffff;
+        }
+
+        .inventory-work-table {
+            min-width: 1408px;
+        }
+
+        .inventory-table th,
+        .inventory-table td {
+            padding: 5px 7px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            text-align: left;
+            vertical-align: middle;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            background: var(--inventory-row-bg, #ffffff);
+            font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+            font-size: 0.81rem;
+            line-height: 1.25;
+        }
+
+        .inventory-table th {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            height: 30px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.14);
+            background: linear-gradient(180deg, #f4f6f8 0%, #eceff3 100%);
+            color: #475467;
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-size: 0.69rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0;
+            background-clip: padding-box;
+        }
+
+        .inventory-table tbody tr {
+            --inventory-row-bg: #ffffff;
+            height: 34px;
+        }
+
+        .inventory-table tbody tr:nth-child(even) {
+            --inventory-row-bg: #fcfcfd;
+        }
+
+        .inventory-table tbody tr:hover {
+            --inventory-row-bg: #f1f5f9;
+        }
+
+        .inventory-mono {
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .inventory-col-number {
+            width: 136px;
+            min-width: 136px;
+            max-width: 136px;
+        }
+
+        .inventory-col-name {
+            width: 260px;
+            min-width: 220px;
+            max-width: 320px;
+        }
+
+        .inventory-col-type,
+        .inventory-col-status {
+            width: 126px;
+            min-width: 112px;
+            max-width: 140px;
+        }
+
+        .inventory-col-start-location,
+        .inventory-col-scan-location {
+            width: 210px;
+            min-width: 170px;
+            max-width: 260px;
+        }
+
+        .inventory-col-last-seen,
+        .inventory-col-barcode {
+            width: 132px;
+            min-width: 120px;
+            max-width: 150px;
+        }
+
+        .inventory-col-read,
+        .inventory-col-manual,
+        .inventory-col-confirm,
+        .inventory-col-actual,
+        .inventory-col-record,
+        .inventory-col-difference {
+            width: 88px;
+            min-width: 78px;
+            max-width: 96px;
+            text-align: right;
+        }
+
+        .inventory-col-confirm {
+            text-align: center;
+        }
+
+        .inventory-quantity-input {
+            width: 68px;
+            min-height: 26px;
+            padding: 3px 5px;
+            border: 1px solid rgba(15, 23, 42, 0.16);
+            background: #ffffff;
+            color: #101828;
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-size: 0.78rem;
+            line-height: 1;
+            text-align: right;
+        }
+
+        .inventory-confirmation-checkbox {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            vertical-align: middle;
+        }
+
+        .inventory-disabled-mark {
+            color: var(--muted);
+        }
+
+        .inventory-status-pill {
+            display: inline-flex;
+            align-items: center;
+            max-width: 100%;
+            min-height: 18px;
+            padding: 0 6px;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: #f8fafc;
+            color: #475467;
+            font-family: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            font-size: 0.72rem;
+            font-weight: 600;
+            line-height: 1.2;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .inventory-status-pill--ok {
+            border-color: rgba(22, 101, 52, 0.18);
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .inventory-status-pill--warning {
+            border-color: rgba(146, 64, 14, 0.18);
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        .inventory-status-pill--problem {
+            border-color: rgba(153, 27, 27, 0.18);
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .inventory-sort-link { display: block; color: inherit; text-decoration: none; }
+        .inventory-sort-link:hover { text-decoration: underline; }
+        .inventory-status-filter { flex: 0 0 130px; width: 130px; min-width: 130px; height: 40px; box-sizing: border-box; justify-content: center; white-space: nowrap; }
+
+        .inventory-empty {
+            padding: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 720px) {
+            .inventory-session-meta-grid,
+            .inventory-kpi-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .inventory-session-meta-item.is-wide {
+                grid-column: auto;
+            }
+
+
+            .inventory-table-wrap table,
+            .inventory-table-wrap thead,
+            .inventory-table-wrap tbody,
+            .inventory-table-wrap tr,
+            .inventory-table-wrap th,
+            .inventory-table-wrap td {
+                display: revert;
+            }
+
+            .inventory-table-wrap thead {
+                display: table-header-group;
+            }
+
+            .inventory-table-wrap tr {
+                display: table-row;
+                border-bottom: 0;
+            }
+
+            .inventory-table-wrap th,
+            .inventory-table-wrap td {
+                display: table-cell;
+            }
+
+            .inventory-table-wrap td::before {
+                content: none;
+                display: none;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .inventory-page {
+                width: calc(100vw - 16px);
+                margin-left: calc(50% - 50vw + 8px);
+                margin-right: calc(50% - 50vw + 8px);
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'lupine/inventory-detail.css' %}?v=20261213-compact-scope-1">
+{% endblock %}
+
+{% block content %}
+    <section class="inventory-page">
+        <div class="inventory-layout-shell">
+        <header class="inventory-session-header app-page-header">
+            <div class="inv-header-main">
+                <div class="inventory-session-title-row">
+                    <h1 class="app-page-title">{{ session.number }}</h1>
+                    <span class="inventory-status-pill-session">{{ session_status_display_pl }}</span>
+                </div>
+            </div>
+            {% if mobile_scan_url or session.status == 'active' and can_manage_session %}
+            <div class="inventory-header-actions">
+            {% if mobile_scan_url %}<div class="inv-mobile-scan-block">
+                <p class="inv-mobile-scan-label">Skaner mobilny</p>
+                <div class="inv-mobile-scan-input-row">
+                    <input class="inv-mobile-scan-url" id="mobile-scan-url-input" type="text" value="{{ mobile_scan_url }}" title="{{ mobile_scan_url }}" readonly>
+                    <button class="ui-btn ui-btn--secondary inv-mobile-scan-copy" id="btn-copy-mobile-url" type="button">Kopiuj</button>
+                </div>
+            </div>{% endif %}
+                {% if session.status == "active" %}
+                    {% if can_manage_session %}<form method="post" action="{% url 'inventory:session-close' session.pk %}" onsubmit="return confirm('Czy na pewno zamknąć tę inwentaryzację?');">
+                        {% csrf_token %}
+                        <button class="ui-btn ui-btn--danger inv-mobile-scan-copy" type="submit" title="Zamknij inwentaryzację">Zamknij spis</button>
+                    </form>{% endif %}
+                {% endif %}
+            </div>
+            {% endif %}
+        </header>
+
+        <section class="inventory-session-meta-grid" aria-label="Metadane sesji">
+            <div class="inventory-session-meta-item is-wide">
+                <p class="inventory-session-meta-label">Lokalizacje objęte spisem</p>
+                {% if root_location_paths %}
+                <details class="inventory-scope-details">
+                    <summary>
+                        <span class="inventory-scope-preview">{{ root_locations_display }}</span>
+                        <span class="inventory-scope-toggle"><span class="inventory-scope-show">Pokaż</span><span class="inventory-scope-hide">Zwiń</span> ({{ root_location_paths|length }})</span>
+                    </summary>
+                    <ul class="inventory-scope-list" tabindex="0" aria-label="Lokalizacje objęte spisem">
+                        {% for path in root_location_paths %}<li>{{ path }}</li>{% endfor %}
+                    </ul>
+                </details>
+                {% else %}<p class="inventory-session-meta-value">-</p>{% endif %}
+            </div>
+            <div class="inventory-session-meta-item">
+                <p class="inventory-session-meta-label">Zakres rodzaju</p>
+                <p class="inventory-session-meta-value">{{ asset_type_scope_display|default:"-" }}</p>
+            </div>
+            <div class="inventory-session-meta-item">
+                <p class="inventory-session-meta-label">Start</p>
+                <p class="inventory-session-meta-value">{{ session.started_at|date:"Y-m-d H:i" }}</p>
+            </div>
+            {% if is_session_closed %}
+                <div class="inventory-session-meta-item">
+                    <p class="inventory-session-meta-label">Zamknięcie</p>
+                    <p class="inventory-session-meta-value">{{ session.closed_at|date:"Y-m-d H:i"|default:"-" }}</p>
+                </div>
+            {% endif %}
+            {% if session.applied_to_assets_at %}
+                <div class="inventory-session-meta-item is-wide">
+                    <p class="inventory-session-meta-label">Naniesienie wyników</p>
+                    <p class="inventory-session-meta-value">{{ session.applied_to_assets_at|date:"Y-m-d H:i" }}{% if session.applied_to_assets_by %} przez {{ session.applied_to_assets_by }}{% endif %}</p>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="inventory-session-actions" aria-label="Akcje sesji">
+            <div class="inventory-session-action-group" role="group" aria-labelledby="inventory-navigation-label">
+                <span class="inventory-action-group-label" id="inventory-navigation-label">Nawigacja</span>
+                <div class="inventory-action-buttons">
+                    <a class="ui-btn ui-btn--secondary" href="{% url 'inventory:session-list' %}" title="Wróć do listy inwentaryzacji">Inwentaryzacje</a>
+                </div>
+            </div>
+            <div class="inventory-session-action-group" role="group" aria-labelledby="inventory-reports-label">
+                <span class="inventory-action-group-label" id="inventory-reports-label">Raporty i wydruki</span>
+                <div class="inventory-action-buttons">
+                <a class="ui-btn ui-btn--secondary" href="{% url 'inventory:session-location-codes' session.pk %}" target="_blank" rel="noopener" title="Kody pomieszczeń A4">Kody A4</a>
+                {% if features.inventory_reports %}
+                    <a class="ui-btn ui-btn--secondary" href="{% url 'inventory:session-report' session.pk %}" title="Raport inwentaryzacji">Raport</a>
+                    {% if is_session_closed %}
+                        <a class="ui-btn ui-btn--secondary" href="{% url 'inventory:session-discrepancy-report' session.pk %}" title="Raport rozbieżności">Rozbieżności</a>
+                    {% endif %}
+                    <a class="ui-btn ui-btn--secondary" href="{% url 'inventory:session-sheet' session.pk %}" title="Raport spisu z natury">Arkusz spisu</a>
+                {% endif %}
+                {% if collection_summaries %}<a class="ui-btn ui-btn--secondary" href="{% url 'inventory:collection-report' session.pk %}" title="Raport zbiorczy zestawów">Raport zestawów</a>{% endif %}
+                </div>
+            </div>
+            {% if can_manage_session %}{% if features.inventory_reports and is_session_closed and not session.applied_to_assets_at %}
+            <div class="inventory-session-action-group inventory-session-management" role="group" aria-labelledby="inventory-management-label">
+                <span class="inventory-action-group-label" id="inventory-management-label">Zarządzanie spisem</span>
+                <div class="inventory-action-buttons">
+                {% if features.inventory_reports and is_session_closed and can_manage_session %}
+                    {% if not session.applied_to_assets_at %}
+                        <form method="post" action="{% url 'inventory:session-apply-to-assets' session.pk %}" onsubmit="return confirm('Naniesienie wyników zapisze wynik spisu w Ewidencji Głównej. Nie zmieni ilości ewidencyjnej, lokalizacji ani danych księgowych. Kontynuować?');">
+                            {% csrf_token %}
+                            <button class="ui-btn ui-btn--primary" type="submit" title="Nanieś wyniki na Ewidencję">Nanieś wyniki</button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+
+                </div>
+            </div>
+            {% endif %}{% endif %}
+            <form method="get" action="{% url 'inventory:session-detail' session.pk %}" class="inventory-search" role="search">
+                <label class="inventory-action-group-label" for="inventory-search-input">Szukaj w tej inwentaryzacji</label>
+                <input type="hidden" name="sort" value="{{ inventory_sort }}">
+                <input type="hidden" name="direction" value="{{ inventory_direction }}">
+                <input type="hidden" name="status" value="{{ inventory_status }}">
+                <div class="inventory-search-controls">
+                    <input id="inventory-search-input" type="search" name="q" value="{{ inventory_search_query }}" placeholder="Kod, numer inwentarzowy lub fragment nazwy">
+                    <button class="ui-btn ui-btn--primary" type="submit">Szukaj</button>
+                    <button class="ui-btn inventory-status-filter {% if inventory_status == 'matching' %}ui-btn--success{% elif inventory_status == 'discrepancies' %}ui-btn--danger{% else %}ui-btn--secondary{% endif %}" type="submit" name="status" value="{{ inventory_next_status }}" title="Zmień filtr: wszystkie → zgodne → niezgodne">{% if inventory_status == 'matching' %}Zgodne{% elif inventory_status == 'discrepancies' %}Niezgodne{% else %}Wszystkie{% endif %}</button>
+                </div>
+                {% if inventory_search_query or inventory_status != "all" %}<p role="status">Znaleziono {{ inventory_work_page.paginator.count }} z {{ snapshot_total }} pozycji.</p>{% endif %}
+            </form>
+        </section>
+
+        <section class="inventory-kpi-bar" aria-label="Postęp inwentaryzacji">
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Pozycje ewidencji</p>
+                <p class="inventory-session-kpi-value" data-summary-value="snapshot_total">{{ snapshot_total }}</p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Odczytano</p>
+                <p class="inventory-session-kpi-value"><span data-summary-value="read_count">{{ read_count }}</span> / <span data-summary-value="snapshot_total">{{ snapshot_total }}</span></p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Zgodne</p>
+                <p class="inventory-session-kpi-value" data-summary-value="matching_count">{{ matching_count }}</p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Niedobory</p>
+                <p class="inventory-session-kpi-value" data-summary-value="shortage_count">{{ shortage_count }}</p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Nadwyżki</p>
+                <p class="inventory-session-kpi-value" data-summary-value="surplus_count">{{ surplus_count }}</p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Brak odczytu</p>
+                <p class="inventory-session-kpi-value" data-summary-value="no_read_count">{{ no_read_count }}</p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Inna lokalizacja</p>
+                <p class="inventory-session-kpi-value" data-summary-value="wrong_location_count">{{ wrong_location_count }}</p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Poza zakresem</p>
+                <p class="inventory-session-kpi-value" data-summary-value="found_out_of_scope_count">{{ found_out_of_scope_count }}</p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Nieznane kody</p>
+                <p class="inventory-session-kpi-value" data-summary-value="unknown_code_count">{{ unknown_code_count }}</p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Potwierdzone ręcznie</p>
+                <p class="inventory-session-kpi-value" data-summary-value="manual_confirmation_count">{{ manual_confirmation_count }}</p>
+            </div>
+            <div class="inventory-kpi-item">
+                <p class="inventory-session-kpi-label">Ilościówki z różnicą</p>
+                <p class="inventory-session-kpi-value" data-summary-value="quantity_difference_count">{{ quantity_difference_count }}</p>
+            </div>
+        </section>
+
+        {% if is_session_closed or session.applied_to_assets_at %}
+            <section class="inventory-session-messages" aria-label="Status sesji">
+                {% if is_session_closed %}
+                    <p class="inventory-status-message">Sesja zamknięta — edycja i import odczytów są zablokowane.</p>
+                {% endif %}
+                {% if session.applied_to_assets_at %}
+                    <p class="inventory-status-message is-applied">Wyniki naniesiono na Ewidencję: <strong>{{ session.applied_to_assets_at|date:"Y-m-d H:i" }}</strong>{% if session.applied_to_assets_by %} przez <strong>{{ session.applied_to_assets_by }}</strong>{% endif %}.</p>
+                {% endif %}
+            </section>
+        {% endif %}
+
+        <section class="inventory-layout-table" aria-label="Ewidencja spisu">
+            {% if collection_summaries %}
+            <div style="padding:12px 0">
+                <p>Liczniki dotyczą elementów fizycznych. Środki nadrzędne nie wymagają dodatkowego skanu.</p>
+            </div>
+            {% endif %}
+
+            {% if inventory_work_items %}
+                {% if inventory_work_page.paginator.num_pages > 1 %}
+                    <nav class="inventory-table-pagination" aria-label="Paginacja składników inwentaryzacji">
+                        <span class="inventory-table-pagination-summary">
+                            Wyświetlono {{ inventory_work_page.start_index }}-{{ inventory_work_page.end_index }} z {{ inventory_work_page.paginator.count }} pozycji
+                        </span>
+                        <span class="inventory-table-pagination-controls">
+                            {% if inventory_work_page.has_previous %}
+                                <a class="ui-btn ui-btn--secondary" href="?q={{ inventory_search_query|urlencode }}&amp;status={{ inventory_status }}&amp;sort={{ inventory_sort }}&amp;direction={{ inventory_direction }}&amp;items_page={{ inventory_work_page.previous_page_number }}">Poprzednia</a>
+                            {% endif %}
+                            <span>Strona {{ inventory_work_page.number }} z {{ inventory_work_page.paginator.num_pages }}</span>
+                            {% if inventory_work_page.has_next %}
+                                <a class="ui-btn ui-btn--secondary" href="?q={{ inventory_search_query|urlencode }}&amp;status={{ inventory_status }}&amp;sort={{ inventory_sort }}&amp;direction={{ inventory_direction }}&amp;items_page={{ inventory_work_page.next_page_number }}">Następna</a>
+                            {% endif %}
+                        </span>
+                    </nav>
+                {% endif %}
+                <div class="inventory-table-wrap">
+                    <table class="inventory-table inventory-work-table" data-manual-quantity-url="{% url 'inventory:manual-quantity-api' session.pk %}" data-manual-confirmation-url="{% url 'inventory:manual-confirmation-api' session.pk %}" data-session-closed="{% if is_session_closed %}true{% else %}false{% endif %}" data-inventory-paginated="{% if inventory_search_query or inventory_status != "all" or inventory_work_page.paginator.num_pages > 1 %}true{% else %}false{% endif %}">
+                        <thead>
+                            <tr>
+                                {% for header in inventory_sort_headers %}
+                                    <th class="inventory-col-{{ header.css }}" aria-sort="{{ header.aria_sort }}"><a class="inventory-sort-link" href="{{ header.url }}">{{ header.label }}{% if header.active %}<span aria-hidden="true"> {% if inventory_direction == 'desc' %}↓{% else %}↑{% endif %}</span>{% endif %}</a></th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in inventory_work_items %}
+                                <tr data-inventory-work-row data-asset-id="{{ item.snapshot.asset_id_snapshot }}" data-read-quantity="{{ item.read_quantity }}" data-expected-quantity="{{ item.expected_quantity }}" data-observed-status="{{ item.observed.status|default:'' }}" data-uses-quantity-count="{% if item.uses_quantity_count %}true{% else %}false{% endif %}">
+                                    <td class="inventory-col-number inventory-mono">{{ item.snapshot.inventory_number }}</td>
+                                    <td class="inventory-col-name">{{ item.snapshot.name }}</td>
+                                    <td class="inventory-col-type">{{ item.snapshot.asset_type_display|default:"-" }}</td>
+                                    <td class="inventory-col-start-location" title="{{ item.snapshot.location_path|default:'-' }}">{{ item.snapshot.location_path|default:"-" }}</td>
+                                    <td class="inventory-col-status">
+                                        <span class="inventory-status-pill{% if item.row_status_variant != 'neutral' %} inventory-status-pill--{{ item.row_status_variant }}{% endif %}" data-role="inventory-row-status" data-status-code="{{ item.row_status }}" data-status-variant="{{ item.row_status_variant }}">{{ item.row_status_label }}</span>
+                                    </td>
+                                    <td class="inventory-col-scan-location" title="{{ item.scanned_location_display }}">{{ item.scanned_location_display }}</td>
+                                    <td class="inventory-col-last-seen inventory-mono">{% if item.last_seen_at %}{{ item.last_seen_at|date:"Y-m-d H:i" }}{% else %}-{% endif %}</td>
+                                    <td class="inventory-col-read inventory-mono">{{ item.read_quantity }}</td>
+                                    <td class="inventory-col-barcode inventory-mono">{{ item.scan_code_display|default:"-" }}</td>
+                                    <td class="inventory-col-confirm inventory-mono">
+                                        {% if item.uses_quantity_count %}
+                                            <span class="inventory-disabled-mark">-</span>
+                                        {% else %}
+                                            <input class="inventory-confirmation-checkbox" type="checkbox" aria-label="Potwierdź {{ item.snapshot.inventory_number }}" data-role="inventory-manual-confirmation" {% if item.manual_confirmed %}checked{% endif %} {% if is_session_closed %}disabled{% endif %}>
+                                        {% endif %}
+                                    </td>
+                                    <td class="inventory-col-manual inventory-mono">
+                                        {% if item.uses_quantity_count %}
+                                            <input class="inventory-quantity-input" type="number" min="0" step="1" value="{{ item.manual_quantity }}" inputmode="numeric" aria-label="Ilość ręczna dla {{ item.snapshot.inventory_number }}" data-role="inventory-manual-quantity" {% if is_session_closed %}disabled{% endif %}>
+                                        {% else %}
+                                            <span class="inventory-disabled-mark">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="inventory-col-actual inventory-mono" data-role="inventory-actual-quantity">{{ item.actual_quantity }}</td>
+                                    <td class="inventory-col-record inventory-mono">{{ item.expected_quantity }}</td>
+                                    <td class="inventory-col-difference inventory-mono" data-role="inventory-difference">{{ item.difference_display }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if inventory_work_page.paginator.num_pages > 1 %}
+                    <nav class="inventory-table-pagination" aria-label="Paginacja składników inwentaryzacji">
+                        <span class="inventory-table-pagination-summary">
+                            Wyświetlono {{ inventory_work_page.start_index }}-{{ inventory_work_page.end_index }} z {{ inventory_work_page.paginator.count }} pozycji
+                        </span>
+                        <span class="inventory-table-pagination-controls">
+                            {% if inventory_work_page.has_previous %}
+                                <a class="ui-btn ui-btn--secondary" href="?q={{ inventory_search_query|urlencode }}&amp;status={{ inventory_status }}&amp;sort={{ inventory_sort }}&amp;direction={{ inventory_direction }}&amp;items_page={{ inventory_work_page.previous_page_number }}">Poprzednia</a>
+                            {% endif %}
+                            <span>Strona {{ inventory_work_page.number }} z {{ inventory_work_page.paginator.num_pages }}</span>
+                            {% if inventory_work_page.has_next %}
+                                <a class="ui-btn ui-btn--secondary" href="?q={{ inventory_search_query|urlencode }}&amp;status={{ inventory_status }}&amp;sort={{ inventory_sort }}&amp;direction={{ inventory_direction }}&amp;items_page={{ inventory_work_page.next_page_number }}">Następna</a>
+                            {% endif %}
+                        </span>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="inventory-empty">{% if inventory_search_query %}Brak pozycji pasujących do wyszukiwania w tej inwentaryzacji.{% elif inventory_status == "discrepancies" %}Brak niezgodnych pozycji w tej inwentaryzacji.{% elif inventory_status == "matching" %}Brak zgodnych pozycji w tej inwentaryzacji.{% else %}Brak pozycji ewidencji na dzień spisu dla tej sesji.{% endif %}</div>
+            {% endif %}
+        </section>
+        </div>
+
+        <section class="inventory-section" aria-labelledby="inventory-terminals-title">
+            <h2 id="inventory-terminals-title">Terminale i zespoły spisowe</h2>
+            {% if terminal_summaries %}
+                <div class="inventory-table-wrap">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th>Terminal / zespół</th>
+                                <th>Surowe skany</th>
+                                <th>Nieznane kody</th>
+                                <th>Ostatni skan</th>
+                                <th>Ostatnia synchronizacja</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in terminal_summaries %}
+                                <tr>
+                                    <td>{{ item.terminal.name }}</td>
+                                    <td class="inventory-mono">{{ item.raw_scan_count }}</td>
+                                    <td class="inventory-mono">{{ item.unknown_count }}</td>
+                                    <td>{% if item.last_scan_at %}{{ item.last_scan_at|date:"Y-m-d H:i" }}{% else %}-{% endif %}</td>
+                                    <td>{% if item.terminal.last_seen_at %}{{ item.terminal.last_seen_at|date:"Y-m-d H:i" }}{% else %}-{% endif %}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="inventory-empty">Brak terminali przypisanych do tej sesji.</div>
+            {% endif %}
+        </section>
+
+        <section class="inventory-section" aria-labelledby="inventory-problems-title">
+            <h2 id="inventory-problems-title">Problemy i odczyty spoza ewidencji</h2>
+            {% if problem_items %}
+                <div class="inventory-table-wrap">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th>Kod</th>
+                                <th>Status</th>
+                                <th>Lokalizacja odczytu</th>
+                                <th>Ostatni odczyt</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in problem_items %}
+                                <tr>
+                                    <td class="inventory-mono">{{ item.code }}</td>
+                                    <td>{{ item.status_display_pl }}</td>
+                                    <td>{{ item.scanned_location_display }}</td>
+                                    <td>{{ item.last_seen_at|date:"Y-m-d H:i" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="inventory-empty">Brak problemów poza ewidencją.</div>
+            {% endif %}
+        </section>
+
+        <section class="inventory-section" aria-labelledby="inventory-imports-title">
+            <h2 id="inventory-imports-title">Importy skanów</h2>
+            {% if scan_batches %}
+                <div class="inventory-table-wrap">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Linie</th>
+                                <th>Przetworzone</th>
+                                <th>Rozpoznane assety</th>
+                                <th>Nieznane kody</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for batch in scan_batches %}
+                                <tr>
+                                    <td>{{ batch.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>{{ batch.total_lines }}</td>
+                                    <td>{{ batch.processed_lines }}</td>
+                                    <td>{{ batch.recognized_assets_count }}</td>
+                                    <td>{{ batch.unknown_codes_count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="inventory-empty">Brak importów skanów.</div>
+            {% endif %}
+        </section>
+    </section>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script>
+        (function () {
+            const workTable = document.querySelector("[data-manual-quantity-url]");
+            const manualQuantityUrl = workTable ? workTable.dataset.manualQuantityUrl : "";
+            const manualConfirmationUrl = workTable ? workTable.dataset.manualConfirmationUrl : "";
+            const isSessionClosed = workTable ? workTable.dataset.sessionClosed === "true" : false;
+            const isInventoryPaginated = workTable ? workTable.dataset.inventoryPaginated === "true" : false;
+
+            function getCookie(name) {
+                const cookies = document.cookie ? document.cookie.split(";") : [];
+                for (let index = 0; index < cookies.length; index += 1) {
+                    const cookie = cookies[index].trim();
+                    if (cookie.substring(0, name.length + 1) === name + "=") {
+                        return decodeURIComponent(cookie.substring(name.length + 1));
+                    }
+                }
+                return "";
+            }
+
+            function parseQuantity(value) {
+                if (value === undefined || value === null || value === "") {
+                    return 0;
+                }
+                const parsed = Number.parseInt(String(value), 10);
+                return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+            }
+
+            function parseSignedQuantity(value) {
+                if (value === undefined || value === null || value === "") {
+                    return 0;
+                }
+                const parsed = Number.parseInt(String(value).replace("+", ""), 10);
+                return Number.isFinite(parsed) ? parsed : 0;
+            }
+
+            function formatDifference(value) {
+                return value > 0 ? "+" + String(value) : String(value);
+            }
+
+            function updateDifference(row, actualQuantity) {
+                const differenceCell = row.querySelector('[data-role="inventory-difference"]');
+                if (!differenceCell) {
+                    return;
+                }
+                const expectedQuantity = parseQuantity(row.dataset.expectedQuantity);
+                const difference = actualQuantity - expectedQuantity;
+                differenceCell.textContent = formatDifference(difference);
+                return difference;
+            }
+
+            function getInventoryRowStatus(row) {
+                const actualCell = row.querySelector('[data-role="inventory-actual-quantity"]');
+                const differenceCell = row.querySelector('[data-role="inventory-difference"]');
+                const actualQuantity = actualCell ? parseQuantity(actualCell.textContent) : 0;
+                const difference = differenceCell ? parseSignedQuantity(differenceCell.textContent) : 0;
+
+                if (row.dataset.observedStatus === "found_other_location") {
+                    return {code: "wrong_location", label: "Inna lokalizacja", variant: "warning"};
+                }
+                if (actualQuantity === 0) {
+                    return {code: "no_read", label: "Brak odczytu", variant: "neutral"};
+                }
+                if (difference < 0) {
+                    return {code: "shortage", label: "Niedobór", variant: "problem"};
+                }
+                if (difference > 0) {
+                    return {code: "surplus", label: "Nadwyżka", variant: "warning"};
+                }
+                return {code: "matching", label: "Zgodne", variant: "ok"};
+            }
+
+            function updateInventoryRowStatus(row) {
+                const statusPill = row.querySelector('[data-role="inventory-row-status"]');
+                if (!statusPill) {
+                    return;
+                }
+                const status = getInventoryRowStatus(row);
+                statusPill.textContent = status.label;
+                statusPill.dataset.statusCode = status.code;
+                statusPill.dataset.statusVariant = status.variant;
+                statusPill.classList.remove(
+                    "inventory-status-pill--ok",
+                    "inventory-status-pill--warning",
+                    "inventory-status-pill--problem"
+                );
+                if (status.variant !== "neutral") {
+                    statusPill.classList.add("inventory-status-pill--" + status.variant);
+                }
+            }
+
+            function setSummaryValue(name, value) {
+                document.querySelectorAll('[data-summary-value="' + name + '"]').forEach(function (element) {
+                    element.textContent = String(value);
+                });
+            }
+
+            function getCurrentSummaryValue(name) {
+                const element = document.querySelector('[data-summary-value="' + name + '"]');
+                return element ? parseQuantity(element.textContent) : 0;
+            }
+
+            function updateInventorySummary() {
+                if (isInventoryPaginated) {
+                    return;
+                }
+                const summary = {
+                    snapshot_total: 0,
+                    read_count: 0,
+                    matching_count: 0,
+                    shortage_count: 0,
+                    surplus_count: 0,
+                    no_read_count: 0,
+                    wrong_location_count: 0,
+                    manual_confirmation_count: 0,
+                    quantity_difference_count: 0
+                };
+
+                document.querySelectorAll("[data-inventory-work-row]").forEach(function (row) {
+                    const actualCell = row.querySelector('[data-role="inventory-actual-quantity"]');
+                    const differenceCell = row.querySelector('[data-role="inventory-difference"]');
+                    const confirmationInput = row.querySelector('[data-role="inventory-manual-confirmation"]');
+                    const actualQuantity = actualCell ? parseQuantity(actualCell.textContent) : 0;
+                    const difference = differenceCell ? parseSignedQuantity(differenceCell.textContent) : 0;
+
+                    summary.snapshot_total += 1;
+                    if (actualQuantity > 0) {
+                        summary.read_count += 1;
+                    }
+                    if (actualQuantity === 0) {
+                        summary.no_read_count += 1;
+                    }
+                    if (difference === 0) {
+                        summary.matching_count += 1;
+                    } else if (difference < 0) {
+                        summary.shortage_count += 1;
+                    } else {
+                        summary.surplus_count += 1;
+                    }
+                    if (row.dataset.observedStatus === "found_other_location") {
+                        summary.wrong_location_count += 1;
+                    }
+                    if (confirmationInput && confirmationInput.checked) {
+                        summary.manual_confirmation_count += 1;
+                    }
+                    if (row.dataset.usesQuantityCount === "true" && difference !== 0) {
+                        summary.quantity_difference_count += 1;
+                    }
+                });
+
+                Object.keys(summary).forEach(function (name) {
+                    setSummaryValue(name, summary[name]);
+                });
+                setSummaryValue(
+                    "problem_count",
+                    summary.wrong_location_count
+                        + getCurrentSummaryValue("found_out_of_scope_count")
+                        + getCurrentSummaryValue("unknown_code_count")
+                );
+            }
+
+            function updateActualQuantity(row) {
+                const readQuantity = parseQuantity(row.dataset.readQuantity);
+                const manualInput = row.querySelector('[data-role="inventory-manual-quantity"]');
+                const confirmationInput = row.querySelector('[data-role="inventory-manual-confirmation"]');
+                const actualCell = row.querySelector('[data-role="inventory-actual-quantity"]');
+                if (!actualCell) {
+                    return;
+                }
+                if (row.dataset.usesQuantityCount !== "true") {
+                    const actualQuantity = readQuantity === 1 || (confirmationInput && confirmationInput.checked) ? 1 : 0;
+                    actualCell.textContent = String(actualQuantity);
+                    updateDifference(row, actualQuantity);
+                    updateInventoryRowStatus(row);
+                    updateInventorySummary();
+                    return;
+                }
+                const manualQuantity = manualInput ? parseQuantity(manualInput.value) : 0;
+                const actualQuantity = readQuantity + manualQuantity;
+                actualCell.textContent = String(actualQuantity);
+                updateDifference(row, actualQuantity);
+                updateInventoryRowStatus(row);
+                updateInventorySummary();
+            }
+
+            function saveManualQuantity(row, input) {
+                if (isSessionClosed || !manualQuantityUrl || !row.dataset.assetId) {
+                    return;
+                }
+                const rawQuantity = input.value === "" ? 0 : input.value;
+                fetch(manualQuantityUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCookie("csrftoken")
+                    },
+                    body: JSON.stringify({
+                        asset_id: Number.parseInt(row.dataset.assetId, 10),
+                        quantity: rawQuantity
+                    })
+                })
+                    .then(function (response) {
+                        return response.json().then(function (payload) {
+                            if (!response.ok || !payload.ok) {
+                                throw payload;
+                            }
+                            return payload;
+                        });
+                    })
+                    .then(function (payload) {
+                        const actualCell = row.querySelector('[data-role="inventory-actual-quantity"]');
+                        if (actualCell) {
+                            actualCell.textContent = String(payload.actual_quantity);
+                        }
+                        updateDifference(row, parseQuantity(payload.actual_quantity));
+                        updateInventoryRowStatus(row);
+                        updateInventorySummary();
+                        input.dataset.saveState = "saved";
+                    })
+                    .catch(function (error) {
+                        input.dataset.saveState = "error";
+                        console.error("Nie zapisano ilości ręcznej.", error);
+                    });
+            }
+
+            function saveManualConfirmation(row, input) {
+                if (isSessionClosed || !manualConfirmationUrl || !row.dataset.assetId) {
+                    return;
+                }
+                fetch(manualConfirmationUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCookie("csrftoken")
+                    },
+                    body: JSON.stringify({
+                        asset_id: Number.parseInt(row.dataset.assetId, 10),
+                        confirmed: input.checked
+                    })
+                })
+                    .then(function (response) {
+                        return response.json().then(function (payload) {
+                            if (!response.ok || !payload.ok) {
+                                throw payload;
+                            }
+                            return payload;
+                        });
+                    })
+                    .then(function (payload) {
+                        const actualCell = row.querySelector('[data-role="inventory-actual-quantity"]');
+                        input.checked = Boolean(payload.manual_confirmed);
+                        if (actualCell) {
+                            actualCell.textContent = String(payload.actual_quantity);
+                        }
+                        updateDifference(row, parseQuantity(payload.actual_quantity));
+                        updateInventoryRowStatus(row);
+                        updateInventorySummary();
+                        input.dataset.saveState = "saved";
+                    })
+                    .catch(function (error) {
+                        input.checked = !input.checked;
+                        updateActualQuantity(row);
+                        input.dataset.saveState = "error";
+                        console.error("Nie zapisano potwierdzenia.", error);
+                    });
+            }
+
+            document.querySelectorAll("[data-inventory-work-row]").forEach(function (row) {
+                const manualInput = row.querySelector('[data-role="inventory-manual-quantity"]');
+                const confirmationInput = row.querySelector('[data-role="inventory-manual-confirmation"]');
+                if (manualInput) {
+                    manualInput.addEventListener("input", function () {
+                        updateActualQuantity(row);
+                    });
+                    manualInput.addEventListener("change", function () {
+                        saveManualQuantity(row, manualInput);
+                    });
+                }
+                if (confirmationInput) {
+                    confirmationInput.addEventListener("change", function () {
+                        updateActualQuantity(row);
+                        saveManualConfirmation(row, confirmationInput);
+                    });
+                }
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            var btn = document.getElementById('btn-copy-mobile-url');
+            var input = document.getElementById('mobile-scan-url-input');
+            if (!btn || !input) return;
+            // Show token end (right side of URL) by default
+            input.scrollLeft = input.scrollWidth;
+            // Auto-select full URL on focus so user can copy manually
+            input.addEventListener('focus', function () { input.select(); });
+            btn.addEventListener('click', function () {
+                navigator.clipboard.writeText(input.value).then(function () {
+                    btn.textContent = 'Skopiowano';
+                    setTimeout(function () { btn.textContent = 'Kopiuj'; }, 2000);
+                }).catch(function () {
+                    input.select();
+                    document.execCommand('copy');
+                    btn.textContent = 'Skopiowano';
+                    setTimeout(function () { btn.textContent = 'Kopiuj'; }, 2000);
+                });
+            });
+        }());
+    </script>
+    {% if not is_session_closed %}
+    <script>
+        (function () {
+            var statsUrl = "{% url 'inventory:session-stats-api' session.pk %}";
+
+            function setSummaryValues(summary) {
+                Object.keys(summary).forEach(function (key) {
+                    document.querySelectorAll('[data-summary-value="' + key + '"]').forEach(function (el) {
+                        el.textContent = String(summary[key]);
+                    });
+                });
+            }
+
+            function pollStats() {
+                if (document.hidden || statsInFlight) return;
+                statsInFlight = true;
+                fetch(statsUrl, { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) {
+                        if (data && data.ok && data.summary) {
+                            setSummaryValues(data.summary);
+                        }
+                    })
+                    .catch(function () {})
+                    .finally(function () { statsInFlight = false; });
+            }
+
+            var statsInFlight = false;
+            var pollTimer = null;
+            function startPolling() {
+                if (pollTimer) return;
+                pollTimer = setInterval(pollStats, 8000);
+            }
+            function stopPolling() {
+                clearInterval(pollTimer);
+                pollTimer = null;
+            }
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) { stopPolling(); } else { startPolling(); }
+            });
+            startPolling();
+        }());
+    </script>
+    {% endif %}
+{% endblock %}

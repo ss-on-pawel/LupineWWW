@@ -1,0 +1,4411 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title|default:"Ewidencja majątku" }}{% endblock %}
+
+{% block extra_head %}
+    <style>
+        .asset-list-shell {
+            --line: rgba(15, 23, 42, 0.1);
+            --line-strong: rgba(15, 23, 42, 0.16);
+            --text-muted: #667085;
+            --surface-soft: rgba(255, 255, 255, 0.7);
+            --surface-table: #ffffff;
+            --ui-font: var(--font-sans, "Inter", system-ui, sans-serif);
+            --data-font: var(--font-sans, "Inter", system-ui, sans-serif);
+            --mono-font: var(--font-mono, "JetBrains Mono", Consolas, monospace);
+            position: relative;
+            overflow: visible;
+            font-family: var(--ui-font);
+            background: transparent;
+            width: calc(100vw - 32px);
+            max-width: none;
+            margin-left: calc(50% - 50vw + 16px);
+            margin-right: calc(50% - 50vw + 16px);
+        }
+        .asset-change-summary {
+            position: relative;
+        }
+        .asset-list-shell .asset-change-summary-close {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+            opacity: 0.6;
+            z-index: 1;
+        }
+        .asset-list-shell .asset-change-summary-close:hover {
+            opacity: 1;
+        }
+        .asset-list-notice {
+            margin: 0 0 10px;
+            color: #166534;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .asset-list-notice[hidden] {
+            display: none;
+        }
+        .asset-list-shell[data-mode="dense"] {
+            width: calc(100vw - 32px);
+            max-width: none;
+            margin-left: calc(50% - 50vw + 16px);
+            margin-right: calc(50% - 50vw + 16px);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-toolbar,
+        .asset-list-shell[data-mode="dense"] .asset-list-meta,
+        .asset-list-shell[data-mode="dense"] .asset-list-pagination {
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+        .asset-list-toolbar {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            align-items: end;
+            margin-bottom: 12px;
+            padding: 14px 0 12px;
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            background: var(--surface-soft);
+            backdrop-filter: blur(10px);
+        }
+        .asset-list-toolbar-controls {
+            display: flex;
+            gap: 10px;
+            align-items: end;
+            justify-content: end;
+            min-width: 0;
+            width: 100%;
+        }
+        .asset-toolbar-record-group {
+            display: grid;
+            gap: 10px;
+            align-items: end;
+        }
+        .asset-toolbar-record-group {
+            grid-template-columns: auto auto auto;
+            padding-left: 12px;
+            margin-left: 2px;
+            border-left: 1px solid rgba(15, 23, 42, 0.1);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-toolbar {
+            justify-content: flex-end;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 6px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            background: rgba(255, 255, 255, 0.58);
+            backdrop-filter: blur(6px);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-toolbar-controls {
+            gap: 8px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-toolbar-record-group {
+            gap: 8px;
+            padding-left: 10px;
+        }
+        .asset-list-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-self: stretch;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-field {
+            gap: 3px;
+        }
+        .asset-list-field.is-action {
+            justify-content: flex-end;
+        }
+        .asset-list-toolbar-controls .asset-list-field {
+            min-width: 0;
+        }
+        .asset-toolbar-record-group .asset-list-field {
+            min-width: 0;
+        }
+        .asset-list-field label {
+            font-family: var(--mono-font);
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-field label {
+            font-size: 0.68rem;
+            letter-spacing: 0.12em;
+        }
+        .asset-list-field-label-placeholder {
+            visibility: hidden;
+            user-select: none;
+        }
+        .asset-list-toolbar input,
+        .asset-list-toolbar select,
+        .asset-list-toolbar button {
+            min-height: 40px;
+            font-family: var(--ui-font);
+        }
+        .asset-query-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid var(--line);
+            background: rgba(248, 250, 252, 0.68);
+        }
+        .asset-query-title {
+            flex: 0 0 auto;
+            color: #344054;
+            font-size: 0.84rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .asset-query-bar .asset-list-field {
+            flex: 1 1 280px;
+            min-width: 240px;
+            max-width: 520px;
+            align-self: center;
+        }
+        .asset-query-bar .asset-list-field input {
+            width: 100%;
+            height: 40px;
+            min-height: 40px;
+            padding: 0 12px;
+            font: 14px var(--ui-font);
+        }
+        .asset-query-bar .asset-filter-count {
+            margin-left: auto;
+            padding: 6px 8px;
+            border: 1px solid #eaecf0;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.8);
+            white-space: nowrap;
+        }
+        .asset-query-bar .asset-list-filters-actions { flex: 0 0 auto; }
+        .asset-query-bar .ui-btn { min-height: 40px; }
+        .asset-list-filters[hidden] { display: none; }
+        .asset-filter-conditions .asset-list-filters-head { display: none; }
+        .asset-filter-conditions .asset-list-filters-workbar { grid-template-columns: minmax(0, 1fr); }
+        .asset-filter-conditions { margin-bottom: 10px; }
+        .asset-list-shell[data-mode="dense"] .asset-query-bar { padding: 8px 10px; margin-bottom: 6px; }
+        @media (max-width: 700px) {
+            .asset-query-bar { gap: 10px; padding: 10px; }
+            .asset-query-title { flex: 1 1 auto; }
+            .asset-query-bar .asset-filter-count { order: 1; }
+            .asset-query-bar .asset-list-field { order: 2; flex-basis: 100%; min-width: 0; max-width: none; }
+            .asset-query-bar .asset-list-filters-actions { order: 3; justify-content: flex-start; }
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-toolbar input,
+        .asset-list-shell[data-mode="dense"] .asset-list-toolbar select,
+        .asset-list-shell[data-mode="dense"] .asset-list-toolbar button {
+            min-height: 34px;
+            padding-top: 7px;
+            padding-bottom: 7px;
+            padding-left: 10px;
+            padding-right: 10px;
+            font-size: 0.86rem;
+        }
+        .asset-list-shell input,
+        .asset-list-shell select,
+        .asset-list-shell button:not(.ui-btn) {
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            background: rgba(255, 255, 255, 0.94);
+            color: #0f172a;
+        }
+        .asset-list-shell input:focus,
+        .asset-list-shell select:focus,
+        .asset-list-shell button:focus {
+            outline: none;
+            border-color: rgba(17, 24, 39, 0.28);
+            box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.12);
+        }
+        .asset-header-controls {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            min-width: 0;
+        }
+        .asset-topbar-actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+        .asset-topbar-action {
+            min-height: 34px;
+            padding: 0 10px;
+            font-size: 0.78rem;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+        .asset-topbar-action[hidden] {
+            display: none;
+        }
+        @media (max-width: 980px) {
+            .asset-header-controls {
+                justify-content: flex-start;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+        }
+        .asset-nav-label {
+            display: inline-flex;
+            align-items: center;
+            min-height: 36px;
+            padding: 0 14px;
+            color: #0a0a0a;
+            font-size: 0.88rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .asset-layout-shell {
+            display: grid;
+            gap: 0;
+            min-width: 0;
+        }
+        .asset-layout-header,
+        .asset-layout-toolbar,
+        .asset-layout-work,
+        .asset-layout-table {
+            display: grid;
+            gap: 0;
+            min-width: 0;
+        }
+        .asset-layout-toolbar[hidden] { display: none; }
+        .asset-list-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--line);
+        }
+        .asset-list-heading h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            line-height: 1.2;
+            letter-spacing: 0;
+        }
+        .asset-list-heading p {
+            margin: 4px 0 0;
+            color: #475467;
+            font-size: 0.9rem;
+        }
+        .asset-list-mode-link {
+            flex: 0 0 auto;
+        }
+        .asset-table-navigation {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .asset-layout-table {
+            overflow-x: clip;
+        }
+        .asset-layout-toolbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            padding: 8px 0 10px;
+            border-bottom: 1px solid var(--line);
+            min-width: 0;
+        }
+        .asset-management-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 0;
+            padding: 0;
+            border-bottom: 0;
+        }
+        .asset-management-toolbar[hidden] {
+            display: none;
+        }
+        .asset-list-shell[data-asset-list-mode="archive"] #asset-management-add,
+        .asset-list-shell[data-asset-list-mode="archive"] #asset-management-delete,
+        .asset-list-shell[data-asset-list-mode="archive"] #asset-move-trigger,
+        .asset-list-shell[data-asset-list-mode="archive"] #asset-move-target,
+        .asset-list-shell[data-asset-list-mode="archive"] #asset-print-labels {
+            display: none !important;
+        }
+        #asset-generate-lt {
+            display: none;
+        }
+        .asset-list-shell[data-asset-list-mode="archive"] #asset-generate-lt {
+            display: inline-flex;
+        }
+        #asset-lt-date-group {
+            display: none;
+            align-items: center;
+            gap: 5px;
+        }
+        .asset-list-shell[data-asset-list-mode="archive"] #asset-lt-date-group {
+            display: inline-flex;
+        }
+        #asset-lt-date-label {
+            font-size: 0.8rem;
+            color: #66758a;
+            white-space: nowrap;
+            user-select: none;
+        }
+        #asset-lt-date {
+            height: 36px;
+            padding: 0 7px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            border-radius: 0;
+            background: rgba(255, 255, 255, 0.9);
+            color: #111827;
+            font: inherit;
+            font-size: 0.88rem;
+            width: 138px;
+            cursor: pointer;
+        }
+        #asset-lt-date:focus {
+            outline: 2px solid rgba(193, 18, 31, 0.28);
+            outline-offset: 1px;
+        }
+        .asset-management-toolbar-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .asset-inventory-actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-start;
+            min-width: 0;
+        }
+        .asset-management-toolbar-separator {
+            width: 1px;
+            height: 24px;
+            background: rgba(15, 23, 42, 0.1);
+        }
+        .asset-list-shell .asset-set-add {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            min-width: 30px;
+            min-height: 30px;
+            margin-left: 8px;
+            padding: 0;
+            vertical-align: middle;
+            border: 1px solid #d0d5dd;
+            border-radius: 6px;
+            background: #f9fafb;
+            color: #475467;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+            text-decoration: none;
+            transition: background-color 120ms, border-color 120ms, color 120ms;
+        }
+        .asset-list-shell .asset-set-add:hover {
+            background: #eef2f6;
+            border-color: #98a2b3;
+            color: #101828;
+            text-decoration: none;
+        }
+        .asset-list-shell .asset-set-add:focus-visible {
+            outline: 2px solid #667085;
+            outline-offset: 3px;
+        }
+        .asset-set-add svg { width: 16px; height: 16px; flex: none; }
+        @media (pointer: coarse) {
+            .asset-list-shell .asset-set-add { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+        }
+        .asset-list-table-tools {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding: 4px 0 6px;
+            border-top: 1px solid rgba(15, 23, 42, 0.08);
+            min-width: 0;
+        }
+        .asset-table-tools-left {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .asset-move-target {
+            min-width: 0;
+            max-width: 280px;
+            overflow: hidden;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            line-height: 1.2;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .asset-move-target:hover,
+        .asset-move-target:focus-visible {
+            color: #475467;
+            text-decoration: underline;
+        }
+        .asset-list-table-tools-cluster {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-left: auto;
+            min-width: 0;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-management-toolbar {
+            gap: 8px;
+            margin-bottom: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-management-toolbar-separator {
+            height: 20px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-layout-toolbar-actions {
+            gap: 8px;
+            margin-bottom: 6px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-table-tools {
+            margin-bottom: 6px;
+        }
+        .asset-work-mode-button:last-child {
+            font-size: 14px;
+            letter-spacing: 0.01em;
+            text-transform: none;
+        }
+        .asset-work-mode input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .asset-list-columns {
+            position: relative;
+            z-index: 11;
+            width: auto;
+            flex: 0 0 auto;
+            margin-left: 0;
+        }
+        .asset-list-columns.is-open > button {
+            border-color: rgba(15, 23, 42, 0.24);
+            background: rgba(248, 250, 252, 0.96);
+        }
+        .asset-toolbar-action {
+            min-width: 0;
+            white-space: nowrap;
+            justify-content: center;
+        }
+        .asset-list-columns-panel {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            z-index: 1200;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr);
+            width: min(760px, calc(100vw - 56px));
+            max-width: 100%;
+            max-height: min(72vh, 520px);
+            padding: 16px 18px;
+            border: 1px solid var(--line-strong);
+            background: #fff;
+            color: #0f172a;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+            overflow: visible;
+        }
+        .asset-move-popup {
+            position: fixed;
+            inset: 0;
+            z-index: 1300;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 96px 20px 20px;
+            background: rgba(15, 23, 42, 0.18);
+            overflow: hidden;
+        }
+        .asset-move-popup[hidden] {
+            display: none;
+        }
+        .asset-move-popup-content {
+            display: grid;
+            grid-template-rows: auto auto minmax(0, 1fr) auto;
+            gap: 10px;
+            width: min(520px, 100%);
+            height: min(72vh, 560px);
+            min-height: min(72vh, 560px);
+            max-height: min(72vh, 560px);
+            padding: 16px;
+            border: 1px solid var(--line-strong);
+            background: #fff;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+        .asset-move-popup-content input {
+            width: 100%;
+            min-height: 40px;
+            padding: 0 12px;
+        }
+        .asset-move-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-height: 28px;
+            min-width: 0;
+            padding: 4px 0 2px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            white-space: nowrap;
+            scrollbar-width: thin;
+        }
+        .asset-move-breadcrumb-segment,
+        .asset-move-breadcrumb-current,
+        .asset-move-breadcrumb-separator {
+            font-size: 0.8rem;
+            line-height: 1.15;
+        }
+        .asset-move-breadcrumb-segment {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #475467;
+            cursor: pointer;
+        }
+        .asset-move-breadcrumb-segment:hover,
+        .asset-move-breadcrumb-segment:focus-visible {
+            color: #0f172a;
+            text-decoration: underline;
+        }
+        .asset-move-breadcrumb-current {
+            color: #0f172a;
+            font-weight: 600;
+        }
+        .asset-move-breadcrumb-separator {
+            color: #98a2b3;
+        }
+        .asset-move-list {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 3px;
+            min-height: 0;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 2px;
+            box-sizing: border-box;
+        }
+        .asset-move-option {
+            width: 100%;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 9px;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            background: rgba(248, 250, 252, 0.72);
+            color: #0f172a;
+            font-size: 0.8rem;
+            line-height: 1.15;
+            text-align: left;
+        }
+        .asset-move-option:hover,
+        .asset-move-option:focus-visible {
+            border-color: rgba(15, 23, 42, 0.16);
+            background: rgba(241, 245, 249, 0.98);
+        }
+        .asset-move-option-label,
+        .asset-move-option-meta {
+            display: block;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .asset-move-option-label {
+            font-weight: 500;
+        }
+        .asset-move-option-meta {
+            color: var(--text-muted);
+            font-size: 0.74rem;
+        }
+        .asset-move-empty {
+            padding: 8px 10px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            line-height: 1.25;
+        }
+        .asset-move-option-children {
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .asset-move-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            min-width: 0;
+            padding-top: 2px;
+            border-top: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .asset-move-footer-meta {
+            min-width: 0;
+            color: var(--text-muted);
+            font-size: 0.76rem;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .asset-move-footer-actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .asset-list-columns-panel[hidden] {
+            display: none;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-columns-panel {
+            padding: 10px 12px;
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+        }
+        .asset-list-columns-head {
+            margin-bottom: 10px;
+        }
+        .asset-list-columns-head strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+        .asset-list-columns-head p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        #asset-columns-options {
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: visible;
+            max-height: min(60vh, 460px);
+            padding-right: 4px;
+        }
+        .asset-list-column-option {
+            display: grid;
+            grid-template-columns: 18px minmax(0, 1fr) 30px 30px;
+            gap: 10px;
+            align-items: center;
+            min-height: 40px;
+            padding: 8px 0;
+            border-top: 1px solid rgba(15, 23, 42, 0.06);
+        }
+        .asset-list-column-option:first-of-type {
+            border-top: 0;
+        }
+        .asset-list-column-option input[type="checkbox"] {
+            accent-color: #111827;
+        }
+        .asset-list-column-option label {
+            min-width: 0;
+            display: block;
+            font-size: 0.95rem;
+            color: #15202b;
+            cursor: pointer;
+        }
+        .column-order-button {
+            width: 30px;
+            min-width: 30px;
+            min-height: 30px;
+            padding: 0;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: #fff;
+            color: #0f172a;
+        }
+        .column-order-button:hover,
+        .column-order-button:focus-visible {
+            background: #f8fafc;
+        }
+        .asset-list-shell[data-mode="dense"] #asset-columns-options {
+            padding-right: 2px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-column-option {
+            min-height: 34px;
+            gap: 8px;
+            padding: 6px 0;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-column-option label {
+            font-size: 0.86rem;
+        }
+        .asset-list-meta[hidden] { display: none !important; }
+        .asset-list-meta {
+            display: grid;
+            justify-items: end;
+            gap: 2px;
+            margin-bottom: 0;
+            color: var(--text-muted);
+            font-family: var(--mono-font);
+            font-size: 0.8rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            text-align: right;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-meta {
+            font-size: 0.76rem;
+        }
+        .asset-list-meta > div {
+            white-space: nowrap;
+        }
+        .asset-list-filters {
+            position: relative;
+            z-index: 20;
+            display: grid;
+            gap: 6px;
+            margin-bottom: 0;
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            background: rgba(248, 250, 252, 0.88);
+            overflow: visible;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-filters {
+            gap: 4px;
+            margin-bottom: 6px;
+            padding: 6px 10px;
+            border-left: 0;
+            border-right: 0;
+            background: rgba(248, 250, 252, 0.78);
+        }
+        .asset-list-filters-head {
+            display: flex;
+            justify-content: flex-start;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .asset-list-filters-head strong {
+            display: block;
+            font-family: var(--mono-font);
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #101828;
+        }
+        .asset-list-filters-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .asset-list-filters-workbar {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: end;
+        }
+        .asset-filter-count {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            line-height: 1.3;
+        }
+        .asset-list-filters-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        .asset-filter-grid-head {
+            display: grid;
+            grid-template-columns: 220px 180px minmax(220px, 1fr) 36px;
+            gap: 10px;
+            align-items: end;
+            color: var(--text-muted);
+            font-family: var(--mono-font);
+            font-size: 0.64rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+        .asset-filter-grid-head > span:last-child {
+            visibility: hidden;
+        }
+        .asset-filter-list {
+            display: grid;
+            gap: 8px;
+        }
+        .asset-filter-row {
+            position: relative;
+            display: grid;
+            grid-template-columns: 220px 180px minmax(220px, 1fr) 36px;
+            gap: 10px;
+            align-items: end;
+            transition: opacity 140ms ease, background-color 140ms ease;
+            overflow: visible;
+        }
+        .asset-filter-row.filter--inactive {
+            opacity: 1;
+        }
+        .asset-filter-row.filter--inactive .asset-filter-field > label,
+        .asset-filter-row.filter--inactive .asset-filter-input,
+        .asset-filter-row.filter--inactive .asset-filter-select {
+            color: rgba(15, 23, 42, 0.72);
+            border-color: rgba(15, 23, 42, 0.12);
+        }
+        .asset-filter-row.filter--active {
+            opacity: 1;
+        }
+        .asset-filter-row.filter--invalid {
+            opacity: 1;
+        }
+        .asset-filter-field {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            justify-content: flex-end;
+        }
+        .asset-filter-select {
+            width: 100%;
+            height: 40px;
+            min-height: 40px;
+            padding: 10px 12px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            background: #fff;
+            color: #0f172a;
+            font-family: var(--ui-font);
+            font-size: 0.92rem;
+            line-height: 1.35;
+            appearance: auto;
+            -webkit-appearance: menulist;
+            -moz-appearance: menulist;
+            transform: none;
+            overflow: visible;
+        }
+        .asset-filter-select option {
+            color: #0f172a;
+            background: #fff;
+            font-family: var(--ui-font);
+            font-size: 0.92rem;
+            line-height: 1.35;
+        }
+        .asset-filter-select:focus {
+            outline: none;
+            border-color: rgba(17, 24, 39, 0.28);
+            box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.12);
+        }
+        .asset-filter-field label {
+            font-family: var(--mono-font);
+            font-size: 0.68rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .asset-filter-remove {
+            width: 36px;
+            min-width: 36px;
+            height: 40px;
+            min-height: 40px;
+            padding: 0;
+            font-size: 1rem;
+            line-height: 1;
+        }
+        .asset-filter-empty {
+            padding: 10px 12px;
+            border: 1px dashed rgba(15, 23, 42, 0.16);
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            background: rgba(248, 250, 252, 0.82);
+        }
+        .asset-filter-input {
+            width: 100%;
+            height: 40px;
+            min-height: 40px;
+            padding: 10px 12px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            background: #fff;
+            color: #0f172a;
+            font-family: var(--ui-font);
+            font-size: 0.92rem;
+            line-height: 1.35;
+        }
+        .asset-filter-range {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: 8px;
+            align-items: end;
+        }
+        .asset-filter-range-separator {
+            color: var(--text-muted);
+            font-family: var(--mono-font);
+            font-size: 0.9rem;
+            line-height: 1;
+        }
+        .asset-filter-row.filter--invalid .asset-filter-value .asset-filter-input,
+        .asset-filter-row.filter--invalid .asset-filter-value .asset-filter-select {
+            border-color: rgba(220, 38, 38, 0.42);
+            box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.08);
+        }
+        .asset-filter-row.filter--invalid .asset-filter-range-separator {
+            color: rgba(185, 28, 28, 0.75);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-filter-row {
+            grid-template-columns: 196px 160px minmax(180px, 1fr) 32px;
+            gap: 8px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-filter-grid-head {
+            grid-template-columns: 196px 160px minmax(180px, 1fr) 32px;
+            gap: 8px;
+            font-size: 0.6rem;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-filters-workbar {
+            gap: 8px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-filter-select {
+            height: 34px;
+            min-height: 34px;
+            padding: 7px 10px;
+            font-size: 0.86rem;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-filter-remove {
+            width: 32px;
+            min-width: 32px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-filter-input {
+            height: 34px;
+            min-height: 34px;
+            padding: 7px 10px;
+            font-size: 0.86rem;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-filter-range {
+            gap: 6px;
+        }
+        .asset-list-table-wrap {
+            position: relative;
+            overflow-x: auto;
+            overflow-y: visible;
+            border: 1px solid var(--line);
+            background: var(--surface-table);
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.04);
+            overscroll-behavior-x: contain;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 18px;
+        }
+        .asset-table-sticky-scrollbar {
+            position: sticky;
+            bottom: 0;
+            z-index: 35;
+            margin-top: -18px;
+            padding-top: 4px;
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+            background: linear-gradient(to top, rgba(248, 249, 251, 0.98), rgba(248, 249, 251, 0.88));
+        }
+        .asset-table-sticky-scrollbar[hidden] {
+            display: none;
+        }
+        .asset-table-sticky-scrollbar-track {
+            overflow-x: auto;
+            overflow-y: hidden;
+            width: 100%;
+            max-width: 100%;
+            height: 14px;
+            border-top: 1px solid rgba(15, 23, 42, 0.08);
+            background: rgba(255, 255, 255, 0.92);
+            overscroll-behavior-x: contain;
+        }
+        .asset-table-sticky-scrollbar-spacer {
+            height: 1px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-table-wrap {
+            border-left: 0;
+            border-right: 0;
+            box-shadow: none;
+        }
+        .asset-table {
+            width: max-content;
+            min-width: max(100%, 1118px);
+            border-collapse: separate;
+            border-spacing: 0;
+            table-layout: fixed;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table {
+            min-width: max(100%, 1032px);
+            background: #fff;
+        }
+        .asset-table th,
+        .asset-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            vertical-align: middle;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            background: var(--asset-row-bg, #fff);
+            font-family: var(--data-font);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table th,
+        .asset-list-shell[data-mode="dense"] .asset-table td {
+            padding: 5px 7px;
+            font-size: 0.81rem;
+            line-height: 1.25;
+        }
+        .asset-table tbody tr {
+            --asset-row-bg: #fff;
+            height: 48px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table tbody tr {
+            height: 34px;
+        }
+        .asset-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            height: 30px;
+            padding: 5px 7px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.14);
+            background: linear-gradient(180deg, #f4f6f8 0%, #eceff3 100%);
+            color: #475467;
+            white-space: nowrap;
+            overflow: visible;
+            text-overflow: clip;
+            font-family: var(--mono-font);
+            font-size: 0.69rem;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: 0;
+            text-transform: uppercase;
+            background-clip: padding-box;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table thead th {
+            height: 30px;
+            padding: 5px 7px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.14);
+            background: linear-gradient(180deg, #f4f6f8 0%, #eceff3 100%);
+            font-size: 0.69rem;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table tbody tr:nth-child(even) {
+            --asset-row-bg: #fcfcfd;
+        }
+        .asset-table tbody tr:hover {
+            --asset-row-bg: #f8fafc;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table tbody tr:hover {
+            --asset-row-bg: #f1f5f9;
+        }
+        .asset-table th.is-sortable {
+            cursor: pointer;
+            user-select: none;
+        }
+        .asset-table th.is-sortable:hover {
+            background: #f4f6f8;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table th.is-sortable:hover {
+            background: linear-gradient(180deg, #eef2f6 0%, #e5eaf0 100%);
+        }
+        .asset-table .sticky-cell {
+            position: sticky;
+            z-index: 4;
+            background: var(--asset-row-bg, #fff);
+            background-clip: padding-box;
+        }
+        .asset-table thead .sticky-cell {
+            z-index: 7;
+            background: linear-gradient(180deg, #f4f6f8 0%, #eceff3 100%);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table thead .sticky-cell {
+            z-index: 9;
+            background: linear-gradient(180deg, #f4f6f8 0%, #eceff3 100%);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table tbody .sticky-cell {
+            z-index: 5;
+        }
+        .asset-table .sticky-shadow {
+            box-shadow: 1px 0 0 rgba(15, 23, 42, 0.08), 10px 0 14px -14px rgba(15, 23, 42, 0.32);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table .sticky-shadow {
+            box-shadow: 1px 0 0 rgba(15, 23, 42, 0.1), 8px 0 14px -12px rgba(15, 23, 42, 0.3);
+        }
+        .asset-table .cell-checkbox,
+        .asset-table .head-checkbox {
+            width: 44px;
+            min-width: 44px;
+            max-width: 44px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table .cell-checkbox,
+        .asset-list-shell[data-mode="dense"] .asset-table .head-checkbox {
+            width: 34px;
+            min-width: 34px;
+            max-width: 34px;
+        }
+        .asset-table .cell-checkbox input,
+        .asset-table .head-checkbox input {
+            display: block;
+            margin: 0 auto;
+        }
+        .asset-table .cell-inventory {
+            width: 156px;
+            min-width: 156px;
+            max-width: 156px;
+            font-family: var(--mono-font);
+            font-size: 0.88rem;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table .cell-inventory {
+            width: 136px;
+            min-width: 136px;
+            max-width: 136px;
+            font-size: 0.77rem;
+        }
+        .asset-table .cell-name {
+            width: 320px;
+            min-width: 240px;
+            max-width: 400px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table .cell-name {
+            width: 280px;
+            min-width: 220px;
+            max-width: 360px;
+        }
+        .asset-table .cell-status {
+            width: 164px;
+            min-width: 164px;
+            max-width: 164px;
+            overflow: visible;
+            text-overflow: clip;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table .cell-status {
+            width: 154px;
+            min-width: 154px;
+            max-width: 154px;
+            overflow: visible;
+            text-overflow: clip;
+        }
+        .asset-table td[data-column-key="asset_type"],
+        .asset-table th[data-column-key="asset_type"],
+        .asset-table td[data-column-key="technical_condition"],
+        .asset-table th[data-column-key="technical_condition"] {
+            width: 9rem;
+            min-width: 7.5rem;
+            max-width: 10.5rem;
+        }
+        .asset-table td[data-column-key="location"],
+        .asset-table th[data-column-key="location"],
+        .asset-table td[data-column-key="manufacturer"],
+        .asset-table th[data-column-key="manufacturer"],
+        .asset-table td[data-column-key="department"],
+        .asset-table th[data-column-key="department"] {
+            width: 12rem;
+            min-width: 9.5rem;
+            max-width: 15rem;
+        }
+        .asset-table td[data-column-key="category"],
+        .asset-table th[data-column-key="category"],
+        .asset-table td[data-column-key="model"],
+        .asset-table th[data-column-key="model"],
+        .asset-table td[data-column-key="organizational_unit"],
+        .asset-table th[data-column-key="organizational_unit"],
+        .asset-table td[data-column-key="room"],
+        .asset-table th[data-column-key="room"],
+        .asset-table td[data-column-key="invoice_number"],
+        .asset-table th[data-column-key="invoice_number"],
+        .asset-table td[data-column-key="cost_center"],
+        .asset-table th[data-column-key="cost_center"],
+        .asset-table td[data-column-key="responsible_person"],
+        .asset-table th[data-column-key="responsible_person"],
+        .asset-table td[data-column-key="current_user"],
+        .asset-table th[data-column-key="current_user"] {
+            width: 10rem;
+            min-width: 8rem;
+            max-width: 13rem;
+        }
+        .asset-table td[data-column-key="updated_at"],
+        .asset-table th[data-column-key="updated_at"],
+        .asset-table td[data-column-key="purchase_date"],
+        .asset-table th[data-column-key="purchase_date"],
+        .asset-table td[data-column-key="commissioning_date"],
+        .asset-table th[data-column-key="commissioning_date"],
+        .asset-table td[data-column-key="last_inventory_date"],
+        .asset-table th[data-column-key="last_inventory_date"],
+        .asset-table td[data-column-key="next_review_date"],
+        .asset-table th[data-column-key="next_review_date"],
+        .asset-table td[data-column-key="warranty_until"],
+        .asset-table th[data-column-key="warranty_until"],
+        .asset-table td[data-column-key="insurance_until"],
+        .asset-table th[data-column-key="insurance_until"] {
+            width: 9rem;
+            min-width: 8rem;
+            max-width: 10rem;
+        }
+        .asset-table .cell-value,
+        .asset-table th[data-column-key="purchase_value"] {
+            width: 8.5rem;
+            min-width: 7.5rem;
+            max-width: 9.5rem;
+        }
+        .asset-table td[data-column-key="serial_number"],
+        .asset-table th[data-column-key="serial_number"],
+        .asset-table td[data-column-key="barcode"],
+        .asset-table th[data-column-key="barcode"],
+        .asset-table td[data-column-key="external_id"],
+        .asset-table th[data-column-key="external_id"] {
+            width: 10.5rem;
+            min-width: 9rem;
+            max-width: 12rem;
+        }
+        .asset-table td[data-column-key="is_active"],
+        .asset-table th[data-column-key="is_active"] {
+            width: 6.5rem;
+            min-width: 5.5rem;
+            max-width: 7.5rem;
+        }
+        .asset-table .cell-value {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-family: var(--mono-font);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table .cell-value {
+            width: 152px;
+            min-width: 152px;
+            max-width: 152px;
+        }
+        .asset-table td[data-column-key="barcode"],
+        .asset-table td[data-column-key="serial_number"],
+        .asset-table td[data-column-key="external_id"],
+        .asset-table td[data-column-key="updated_at"],
+        .asset-table td[data-column-key="purchase_date"],
+        .asset-table td[data-column-key="commissioning_date"],
+        .asset-table td[data-column-key="last_inventory_date"],
+        .asset-table td[data-column-key="next_review_date"],
+        .asset-table td[data-column-key="warranty_until"],
+        .asset-table td[data-column-key="insurance_until"],
+        .asset-table td[data-column-key="purchase_value"] {
+            font-family: var(--mono-font);
+            font-variant-numeric: tabular-nums;
+        }
+        .asset-name-link {
+            display: block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #101828;
+            font-weight: 600;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-name-link {
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #0f172a;
+        }
+        .asset-name-link:hover {
+            color: #c1121f;
+        }
+        .asset-rejected-update-comment {
+            position: relative;
+            max-width: 100%;
+            margin-top: 3px;
+            padding-right: 18px;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            line-height: 1.25;
+            white-space: normal;
+            word-break: break-word;
+        }
+        .asset-rejected-update-text {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .asset-rejected-update-close {
+            position: absolute;
+            top: 0;
+            right: 0;
+            cursor: pointer;
+            margin-left: 6px;
+            opacity: 0.6;
+        }
+        .asset-rejected-update-close:hover {
+            opacity: 1;
+        }
+        .sort-indicator {
+            display: inline-block;
+            min-width: 1.1em;
+            margin-left: 4px;
+            color: #98a2b3;
+        }
+        .asset-list-shell[data-mode="dense"] .sort-indicator {
+            min-width: 0.9em;
+            margin-left: 3px;
+        }
+        .asset-status-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 28px;
+            padding: 0 10px;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: rgba(15, 23, 42, 0.04);
+            color: #344054;
+            font-family: var(--mono-font);
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-status-pill {
+            min-height: 18px;
+            padding: 0 6px;
+            background: #f8fafc;
+            color: #475467;
+            font-size: 0.72rem;
+            font-weight: 600;
+            line-height: 1.2;
+            letter-spacing: 0.08em;
+        }
+        .asset-runtime-status-pill {
+            border-color: rgba(14, 116, 144, 0.24);
+            background: rgba(240, 249, 255, 0.78);
+            color: #155e75;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-runtime-status-pill {
+            border-color: rgba(14, 116, 144, 0.24);
+        }
+        .asset-info-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 20px;
+            padding: 0 7px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            border-radius: 999px;
+            background: rgba(248, 250, 252, 0.9);
+            font-family: var(--mono-font);
+            font-size: 0.68rem;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: #425466;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+        .asset-info-pill--approval {
+            border-color: rgba(15, 76, 129, 0.26);
+            background: rgba(239, 246, 255, 0.85);
+            color: #1e40af;
+        }
+        .asset-info-pill--rejected {
+            border-color: rgba(100, 116, 139, 0.22);
+            background: rgba(248, 250, 252, 0.92);
+            color: #64748b;
+        }
+        .asset-name-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        .asset-service-alert-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 20px;
+            padding: 0 7px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            border-radius: 999px;
+            background: rgba(248, 250, 252, 0.9);
+            font-family: var(--mono-font);
+            font-size: 0.68rem;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: #425466;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+        .asset-service-alert-overdue {
+            border-color: rgba(185, 28, 28, 0.28);
+            background: rgba(254, 242, 242, 0.85);
+            color: #991b1b;
+        }
+        .asset-service-alert-due-soon {
+            border-color: rgba(180, 89, 9, 0.28);
+            background: rgba(255, 247, 224, 0.85);
+            color: #92400e;
+        }
+        .asset-service-alert-upcoming {
+            border-color: rgba(22, 101, 52, 0.24);
+            background: rgba(240, 253, 244, 0.85);
+            color: #166534;
+        }
+        .asset-table-empty,
+        .asset-table-loading {
+            padding: 28px 18px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+        .asset-list-shell[data-mode="dense"] .asset-table-empty,
+        .asset-list-shell[data-mode="dense"] .asset-table-loading {
+            padding: 20px 12px;
+            font-size: 0.8rem;
+        }
+        .asset-list-pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            color: var(--text-muted);
+            font-family: var(--mono-font);
+            font-size: 0.8rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-pagination {
+            margin-top: 8px;
+            padding-top: 2px;
+            padding-bottom: 6px;
+            font-size: 0.76rem;
+        }
+        .asset-list-pagination-controls {
+            display: flex;
+            gap: 8px;
+        }
+        .asset-list-shell[data-mode="dense"] .asset-list-pagination-controls {
+            gap: 6px;
+        }
+        .asset-list-pagination button[disabled] {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        @media (max-width: 1180px) {
+            .asset-list-toolbar {
+                gap: 12px;
+            }
+        }
+        @media (max-width: 900px) {
+            .asset-list-toolbar-controls {
+                justify-content: stretch;
+                flex-wrap: wrap;
+                align-items: end;
+            }
+            .asset-toolbar-record-group {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .asset-toolbar-record-group {
+                margin-left: auto;
+            }
+            .asset-filter-grid-head {
+                display: none;
+            }
+            .asset-filter-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 700px) {
+            .asset-list-table-wrap table,
+            .asset-list-table-wrap thead,
+            .asset-list-table-wrap tbody,
+            .asset-list-table-wrap tr,
+            .asset-list-table-wrap th,
+            .asset-list-table-wrap td {
+                display: revert;
+            }
+            .asset-list-table-wrap thead {
+                display: table-header-group;
+            }
+            .asset-list-table-wrap tr {
+                display: table-row;
+            }
+            .asset-list-table-wrap th,
+            .asset-list-table-wrap td {
+                display: table-cell;
+                padding: 10px 12px;
+            }
+            .asset-list-table-wrap td::before {
+                content: none;
+            }
+        }
+        @media (max-width: 640px) {
+            .asset-toolbar-record-group {
+                grid-template-columns: 1fr;
+            }
+            .asset-toolbar-record-group {
+                width: 100%;
+                padding-left: 0;
+                margin-left: 0;
+                border-left: 0;
+                padding-top: 8px;
+                border-top: 1px solid rgba(15, 23, 42, 0.08);
+            }
+            .asset-list-pagination {
+                align-items: stretch;
+            }
+            .asset-list-shell[data-mode="dense"] {
+                width: calc(100vw - 16px);
+                margin-left: calc(50% - 50vw + 8px);
+                margin-right: calc(50% - 50vw + 8px);
+            }
+            .asset-list-shell[data-mode="dense"] .asset-list-toolbar,
+            .asset-list-shell[data-mode="dense"] .asset-list-meta,
+            .asset-list-shell[data-mode="dense"] .asset-list-pagination {
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+        }
+        @media (max-width: 640px) {
+            .asset-list-shell .asset-list-heading { flex-direction: column; align-items: flex-start; }
+            .asset-list-shell .asset-list-heading > div { min-width: 0; max-width: 100%; }
+            .asset-list-shell .asset-table-navigation { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+            .asset-list-shell #asset-results-summary { white-space: normal; overflow-wrap: anywhere; }
+        }
+    </style>
+{% endblock %}
+
+{% block app_header_actions %}
+    {{ block.super }}
+{% endblock %}
+
+{% block content %}
+    <section
+        class="asset-list-shell"
+        data-api-url="{{ asset_api_url }}"
+        data-branch-id="{{ asset_branch.pk|default:'' }}"
+        data-export-url="{{ asset_export_url }}"
+        data-create-url="{% url 'assets:create' %}"
+        data-detail-url-template="{% url 'assets:detail' 0 %}"
+        data-asset-list-mode="{{ asset_list_mode|default:'active' }}"
+        data-mode="standard"
+    >
+        {% if asset_change_decision_summary %}
+            <div id="asset-change-summary" class="asset-change-summary">
+                <button type="button" data-role="dismiss-summary" class="asset-change-summary-close">
+                    ×
+                </button>
+                <ul class="messages">
+                    <li>
+                        <div>Zatwierdzono {{ asset_change_decision_summary.approved_count }} zmian. Odrzucono {{ asset_change_decision_summary.rejected_count }} zmian.</div>
+                        {% if asset_change_decision_summary.rejected_count > 0 %}
+                            <div>
+                                Odrzucono {{ asset_change_decision_summary.rejected_count }} zmian.
+                                Powody znajdziesz przy oznaczonych środkach.
+                            </div>
+                        {% endif %}
+                    </li>
+                </ul>
+            </div>
+        {% endif %}
+        <div class="asset-layout-shell">
+            <div class="asset-layout-header">
+                <div class="asset-list-heading app-page-header">
+                    <div>
+                        <h1 class="app-page-title">{{ page_title|default:"Ewidencja środków" }}</h1>
+
+                    </div>
+
+                </div>
+            </div>
+            {% if asset_branch %}<p class="asset-branch-filter" role="status">Filia: <strong>{{ asset_branch.location.name }}</strong> · wraz z lokalizacjami podrzędnymi. <a href="{% if asset_list_mode == 'archive' %}{% url 'assets:archive' %}{% else %}{% url 'assets:list' %}{% endif %}">Cała ewidencja</a></p>{% endif %}
+            <div class="asset-layout-toolbar" hidden>
+                <div class="asset-layout-toolbar-actions">
+                    <div id="asset-management-toolbar" class="asset-management-toolbar" hidden aria-label="Narzędzia zarządzania"></div>
+                    <div class="asset-inventory-actions" data-role="inventory-actions"></div>
+                </div>
+            </div>
+            <div class="asset-layout-work">
+                <div class="asset-list-field asset-layout-search-field" data-role="search-field">
+                    <label for="asset-layout-search">Wyszukiwanie</label>
+                    <input id="asset-layout-search" data-role="search-input" type="search" placeholder="Szukaj: nazwa, nr inwentarzowy, użytkownik, lokalizacja...">
+                </div>
+                <div hidden aria-hidden="true">
+                    <label for="asset-status-filter">Status</label>
+                    <select id="asset-status-filter">
+                        <option value="">Wszystkie statusy</option>
+                        {% for value, label in status_options %}
+                            <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <label for="asset-location-filter">Lokalizacja</label>
+                    <select id="asset-location-filter">
+                        <option value="">Wszystkie lokalizacje</option>
+                        {% for value in location_options %}
+                            <option value="{{ value }}">{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <section class="asset-list-filters" aria-label="Filtry danych">
+                    <div class="asset-list-filters-head">
+                        <div class="asset-list-filters-meta">
+                            <strong>Filtry danych</strong>
+                            <div id="asset-filter-count" class="asset-filter-count">Aktywne filtry: 0</div>
+                        </div>
+                    </div>
+                    <div class="asset-list-filters-workbar">
+                        <div class="asset-filter-grid-head" aria-hidden="true">
+                            <span>Pole</span>
+                            <span>Operator</span>
+                            <span>Wartość</span>
+                            <span>Usuń</span>
+                        </div>
+                        <div class="asset-list-filters-actions">
+                            <button id="asset-add-filter" type="button" class="ui-btn ui-btn--primary">Dodaj filtr</button>
+                            <button id="asset-clear-filters" type="button" class="ui-btn ui-btn--secondary">Wyczyść</button>
+                        </div>
+                    </div>
+                    <div id="asset-filter-list" class="asset-filter-list"></div>
+                    <div id="asset-filter-empty" class="asset-filter-empty">Nie dodano jeszcze filtrów. Kliknij „Dodaj filtr", aby zawęzić listę.</div>
+                </section>
+            </div>
+            <div class="asset-layout-table">
+                <div class="asset-list-table-tools">
+                    <div class="asset-table-tools-left">
+                        <button id="asset-management-add" type="button" class="ui-btn ui-btn--success" hidden>Dodaj środek</button>
+                        <button id="asset-management-delete" type="button" class="ui-btn ui-btn--danger" hidden disabled>Wycofaj</button>
+                        <button id="asset-move-trigger" type="button" class="ui-btn ui-btn--secondary" hidden>Przenieś</button>
+                        <span id="asset-move-target" class="asset-move-target" hidden>brak lokalizacji</span>
+                        <button id="asset-print-labels" type="button" class="ui-btn ui-btn--secondary" hidden disabled>Drukuj etykiety</button>
+                        <button id="asset-create-set" type="button" class="ui-btn ui-btn--secondary" hidden disabled>Utwórz zestaw</button>
+                        <span id="asset-lt-date-group">
+                            <label for="asset-lt-date" id="asset-lt-date-label">Data likwidacji:</label>
+                            <input type="date" id="asset-lt-date" name="date_of_action" autocomplete="off">
+                        </span>
+                        <button id="asset-generate-lt" type="button" class="ui-btn ui-btn--secondary" disabled>Generuj LT</button>
+                    </div>
+                    <div class="asset-list-table-tools-cluster">
+                    <nav class="asset-table-navigation" aria-label="Narzędzia ewidencji">
+                        <a class="ui-btn ui-btn--secondary" href="{% url 'assets:catalog' %}">Pełna kartoteka</a>
+                        {% if features.asset_type_settings %}
+                            {% if request.user.is_superuser or request.user.is_staff or request.user.profile.role == "admin" %}
+                                <a class="ui-btn ui-btn--secondary" href="{% url 'settings:asset-types' %}">Słowniki</a>
+                            {% endif %}
+                        {% endif %}
+                        {% if features.asset_import %}
+                            {% if request.user.is_superuser or request.user.profile.role == "admin" %}
+                                <a class="ui-btn ui-btn--secondary" href="{% url 'assets:import' %}">Import XLSX</a>
+                            {% endif %}
+                        {% endif %}
+                        {% if features.asset_archive %}
+                            <a class="ui-btn ui-btn--secondary asset-list-mode-link" href="{{ asset_mode_switch_url }}">
+                                {{ asset_mode_switch_label }}
+                            </a>
+                        {% endif %}
+                    </nav>
+                        <div class="asset-list-meta" hidden aria-hidden="true">
+                            <div id="asset-active-sort"></div>
+                            <div id="asset-results-summary"></div>
+                        </div>
+                        <button id="asset-export-csv" type="button" class="ui-btn ui-btn--secondary">
+                            Eksport CSV
+                        </button>
+                        <div class="asset-list-columns">
+                            <button id="asset-columns-toggle" type="button" class="ui-btn ui-btn--secondary" aria-expanded="false" aria-controls="asset-columns-panel">
+                                Kolumny
+                            </button>
+                        </div>
+                    </div>
+                    <div id="asset-columns-panel" class="asset-list-columns-panel" hidden>
+                        <div class="asset-list-columns-head">
+                            <strong>Widoczne kolumny</strong>
+                            <p>Możesz ukrywać kolumny i zmieniać ich kolejność. Ustawienia zapisują się lokalnie.</p>
+                        </div>
+                        <div id="asset-columns-options"></div>
+                    </div>
+                </div>
+                <div id="asset-move-popup" class="asset-move-popup" hidden>
+                    <div class="asset-move-popup-content">
+                        <input type="text" placeholder="Szukaj lokalizacji..." id="asset-move-search" />
+                        <div id="asset-move-breadcrumb" class="asset-move-breadcrumb"></div>
+                        <div id="asset-move-list" class="asset-move-list"></div>
+                        <div class="asset-move-footer">
+                            <div id="asset-move-footer-meta" class="asset-move-footer-meta"></div>
+                            <div class="asset-move-footer-actions">
+                                <button id="asset-move-back" type="button" class="ui-btn ui-btn--secondary" hidden>Wstecz</button>
+                                <button id="asset-move-select-current" type="button" class="ui-btn ui-btn--primary" disabled>Wybierz tę lokalizację</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="asset-list-notice" class="asset-list-notice" hidden></div>
+
+                <div class="asset-list-table-wrap">
+                    <table class="asset-table">
+                        <thead>
+                            <tr id="asset-table-head"></tr>
+                        </thead>
+                        <tbody id="asset-table-body">
+                            <tr>
+                                <td colspan="8" class="asset-table-loading">Ładowanie danych...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="asset-table-sticky-scrollbar" class="asset-table-sticky-scrollbar" hidden>
+                    <div id="asset-table-sticky-scrollbar-track" class="asset-table-sticky-scrollbar-track">
+                        <div id="asset-table-sticky-scrollbar-spacer" class="asset-table-sticky-scrollbar-spacer"></div>
+                    </div>
+                </div>
+
+                <div class="asset-list-pagination">
+                    <div id="asset-page-summary">Strona 1 z 1</div>
+                    <div class="asset-list-pagination-controls">
+                        <button id="asset-prev-page" type="button" class="ui-btn ui-btn--secondary">Poprzednia</button>
+                        <button id="asset-next-page" type="button" class="ui-btn ui-btn--secondary">Następna</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}
+
+{% block extra_scripts %}
+    {{ filter_schema|json_script:"asset-filter-schema" }}
+    <script src="{% static 'assets/asset_list_filters.js' %}"></script>
+    <script>
+        (function () {
+            const el = document.getElementById("asset-change-summary");
+            if (!el) return;
+
+            const key = "asset-change-summary-dismissed";
+            const summary = el.querySelector(".messages");
+            const value = summary ? summary.textContent.trim() : "1";
+
+            if (localStorage.getItem(key) === value) {
+                el.style.display = "none";
+                return;
+            }
+
+            const btn = el.querySelector('[data-role="dismiss-summary"]');
+            if (!btn) return;
+
+            btn.addEventListener("click", function () {
+                el.style.display = "none";
+                localStorage.setItem(key, value);
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            const shell = document.querySelector(".asset-list-shell");
+            if (!shell) {
+                return;
+            }
+
+            function createInlineFilterHelpers() {
+                function createRegistry(schema) {
+                    const fieldMap = {};
+                    (Array.isArray(schema) ? schema : []).forEach(function (item) {
+                        if (!item || !item.field || !item.type || !Array.isArray(item.operators)) {
+                            return;
+                        }
+                        fieldMap[item.field] = {
+                            field: item.field,
+                            label: item.label || item.field,
+                            type: item.type,
+                            operators: item.type === "enum"
+                                ? item.operators.filter(function (operator) { return operator !== "in"; })
+                                : item.operators.slice(),
+                            choices: Array.isArray(item.choices) ? item.choices.slice() : []
+                        };
+                    });
+                    return {
+                        fields: Object.keys(fieldMap).map(function (key) { return fieldMap[key]; }),
+                        fieldMap: fieldMap
+                    };
+                }
+
+                function getFieldDefinition(filterState, field) {
+                    return filterState.registry.fieldMap[field] || null;
+                }
+
+                function getDefaultOperator(definition) {
+                    return definition && definition.operators.length ? definition.operators[0] : "";
+                }
+
+                function getDefaultValue(definition, operator) {
+                    if (!definition) {
+                        return "";
+                    }
+                    if ((definition.type === "number" || definition.type === "date") && operator === "between") {
+                        return { from: "", to: "" };
+                    }
+                    return "";
+                }
+
+                function normalizeValue(definition, operator, value) {
+                    if (!definition) {
+                        return value;
+                    }
+
+                    if ((definition.type === "number" || definition.type === "date") && operator === "between") {
+                        const normalized = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+                        return {
+                            from: normalized.from !== undefined ? normalized.from : "",
+                            to: normalized.to !== undefined ? normalized.to : ""
+                        };
+                    }
+
+                    if (Array.isArray(value)) {
+                        return value[0] || "";
+                    }
+
+                    if (value && typeof value === "object") {
+                        return "";
+                    }
+
+                    return value;
+                }
+
+                function normalizeCondition(filterState, seed) {
+                    const firstField = filterState.registry.fields[0];
+                    const field = seed && filterState.registry.fieldMap[seed.field] ? seed.field : (firstField ? firstField.field : "");
+                    const definition = getFieldDefinition(filterState, field) || firstField || null;
+                    const operator = seed && definition && definition.operators.indexOf(seed.operator) !== -1
+                        ? seed.operator
+                        : getDefaultOperator(definition);
+
+                    return {
+                        id: seed && seed.id ? seed.id : "f" + filterState.nextId++,
+                        field: field,
+                        operator: operator,
+                        value: normalizeValue(definition, operator, seed && seed.value !== undefined ? seed.value : getDefaultValue(definition, operator))
+                    };
+                }
+
+                function serializeConditions(filterState, conditions) {
+                    const params = new URLSearchParams();
+                    (Array.isArray(conditions) ? conditions : []).forEach(function (condition) {
+                        const definition = getFieldDefinition(filterState, condition.field);
+                        if (!definition || definition.operators.indexOf(condition.operator) === -1) {
+                            return;
+                        }
+
+                        const spec = resolveValueInputSpec(filterState, condition.field, condition.operator, condition.value);
+
+                        if (spec.kind === "range") {
+                            const fromValue = String(spec.value.from || "").trim();
+                            const toValue = String(spec.value.to || "").trim();
+                            if (fromValue && toValue) {
+                                params.set("filter__" + condition.field + "__" + condition.operator, fromValue + "," + toValue);
+                            }
+                            return;
+                        }
+
+                        if (Array.isArray(spec.value)) {
+                            return;
+                        }
+
+                        const rawValue = spec.value === undefined || spec.value === null ? "" : String(spec.value).trim();
+                        if (rawValue) {
+                            params.set("filter__" + condition.field + "__" + condition.operator, rawValue);
+                        }
+                    });
+                    return params;
+                }
+
+                function getOperatorOptions(filterState, field) {
+                    const definition = getFieldDefinition(filterState, field);
+                    if (!definition) {
+                        return [];
+                    }
+                        const labels = {
+                            contains: "zawiera",
+                            equals: "równa się",
+                            eq: "równe",
+                            gt: "większe niż",
+                            lt: "mniejsze niż",
+                            between: "między",
+                            before: "przed",
+                            after: "po"
+                        };
+                    return definition.operators.map(function (operator) {
+                        return {
+                            value: operator,
+                            label: labels[operator] || operator
+                        };
+                    });
+                }
+
+                function getValueInputConfig(filterState, field, operator) {
+                    const definition = getFieldDefinition(filterState, field);
+                    if (!definition) {
+                        return { inputType: "text", multiple: false, choices: [] };
+                    }
+                    if (definition.type === "enum") {
+                        return {
+                            inputType: "select",
+                            multiple: false,
+                            choices: definition.choices
+                        };
+                    }
+                    if (definition.type === "number") {
+                        if (operator === "between") {
+                            return { inputType: "number", multiple: false, choices: [], isRange: true };
+                        }
+                        return { inputType: "number", multiple: false, choices: [] };
+                    }
+                    if (definition.type === "date") {
+                        if (operator === "between") {
+                            return { inputType: "date", multiple: false, choices: [], isRange: true };
+                        }
+                        return { inputType: "date", multiple: false, choices: [] };
+                    }
+                    return { inputType: "text", multiple: false, choices: [] };
+                }
+
+                function resolveValueInputSpec(filterState, field, operator, value) {
+                    const definition = getFieldDefinition(filterState, field);
+                    const config = getValueInputConfig(filterState, field, operator);
+                    const normalizedValue = normalizeValue(definition, operator, value);
+
+                    if (!definition) {
+                        return {
+                            kind: "single",
+                            control: "input",
+                            inputType: "text",
+                            value: "",
+                            placeholder: ""
+                        };
+                    }
+
+                    if (config.isRange) {
+                        return {
+                            kind: "range",
+                            control: "range",
+                            valueType: config.inputType,
+                            value: normalizedValue,
+                            placeholders: { from: "od", to: "do" }
+                        };
+                    }
+
+                    if (config.inputType === "select") {
+                        return {
+                            kind: "single",
+                            control: "select",
+                            value: normalizedValue,
+                            placeholder: "Wybierz",
+                            options: config.choices
+                        };
+                    }
+
+                    return {
+                        kind: "single",
+                        control: "input",
+                        inputType: config.inputType,
+                        value: normalizedValue,
+                        placeholder: config.inputType === "number"
+                            ? "np. 1000"
+                            : (config.inputType === "date" ? "YYYY-MM-DD" : "Wpisz tekst...")
+                    };
+                }
+
+                function renderValueControl(spec) {
+                    if (spec.kind === "range") {
+                        const wrapper = document.createElement("div");
+                        wrapper.className = "asset-filter-range";
+
+                        const fromInput = document.createElement("input");
+                        fromInput.className = "asset-filter-input";
+                        fromInput.dataset.role = "value-range-part";
+                        fromInput.dataset.part = "from";
+                        fromInput.setAttribute("aria-label", "Warto\u015b\u0107 od");
+                        fromInput.type = spec.valueType;
+                        fromInput.placeholder = spec.placeholders.from;
+                        fromInput.value = spec.value.from || "";
+                        if (spec.valueType === "number") {
+                            fromInput.step = "any";
+                        }
+
+                        const separator = document.createElement("span");
+                        separator.className = "asset-filter-range-separator";
+                        separator.setAttribute("aria-hidden", "true");
+                        separator.textContent = "-";
+
+                        const toInput = document.createElement("input");
+                        toInput.className = "asset-filter-input";
+                        toInput.dataset.role = "value-range-part";
+                        toInput.dataset.part = "to";
+                        toInput.setAttribute("aria-label", "Warto\u015b\u0107 do");
+                        toInput.type = spec.valueType;
+                        toInput.placeholder = spec.placeholders.to;
+                        toInput.value = spec.value.to || "";
+                        if (spec.valueType === "number") {
+                            toInput.step = "any";
+                        }
+
+                        wrapper.appendChild(fromInput);
+                        wrapper.appendChild(separator);
+                        wrapper.appendChild(toInput);
+                        return wrapper;
+                    }
+
+                    if (spec.control === "select") {
+                        const select = document.createElement("select");
+                        select.className = "asset-filter-select";
+                        select.dataset.role = "value";
+                        select.setAttribute("aria-label", "Warto\u015b\u0107");
+                        const emptyOption = document.createElement("option");
+                        emptyOption.value = "";
+                        emptyOption.textContent = spec.placeholder || "Wybierz";
+                        select.appendChild(emptyOption);
+
+                        const selectedValues = Array.isArray(spec.value) ? spec.value : [spec.value];
+                        spec.options.forEach(function (choice) {
+                            const option = document.createElement("option");
+                            option.value = choice.value;
+                            option.textContent = choice.label;
+                            option.selected = selectedValues.indexOf(choice.value) !== -1;
+                            select.appendChild(option);
+                        });
+                        return select;
+                    }
+
+                    const input = document.createElement("input");
+                    input.className = "asset-filter-input";
+                    input.dataset.role = "value";
+                    input.type = spec.inputType;
+                    input.value = Array.isArray(spec.value) ? "" : (spec.value || "");
+                    if (spec.placeholder) {
+                        input.placeholder = spec.placeholder;
+                    }
+                    if (spec.inputType === "number") {
+                        input.step = "any";
+                    }
+                    return input;
+                }
+
+                function shouldResetValue(currentSpec, nextSpec) {
+                    const currentSignature = currentSpec.kind === "range"
+                        ? [currentSpec.kind, currentSpec.control, currentSpec.valueType].join(":")
+                        : [currentSpec.kind, currentSpec.control, currentSpec.inputType || "", "single"].join(":");
+                    const nextSignature = nextSpec.kind === "range"
+                        ? [nextSpec.kind, nextSpec.control, nextSpec.valueType].join(":")
+                        : [nextSpec.kind, nextSpec.control, nextSpec.inputType || "", "single"].join(":");
+                    return currentSignature !== nextSignature;
+                }
+
+                function isFilterActive(filterState, condition) {
+                    const spec = resolveValueInputSpec(filterState, condition.field, condition.operator, condition.value);
+                    if (spec.kind === "range") {
+                        return String(spec.value.from || "").trim() !== "" && String(spec.value.to || "").trim() !== "";
+                    }
+                    return String(spec.value || "").trim() !== "";
+                }
+
+                function getActiveFiltersCount(filterState, conditions) {
+                    return (Array.isArray(conditions) ? conditions : []).filter(function (condition) {
+                        return isFilterActive(filterState, condition);
+                    }).length;
+                }
+
+                function isFilterInvalid(filterState, condition) {
+                    const spec = resolveValueInputSpec(filterState, condition.field, condition.operator, condition.value);
+                    if (spec.kind !== "range" || !isFilterActive(filterState, condition)) {
+                        return false;
+                    }
+
+                    const fromValue = String(spec.value.from || "").trim();
+                    const toValue = String(spec.value.to || "").trim();
+
+                    if (spec.valueType === "number") {
+                        const fromNumber = Number.parseFloat(fromValue);
+                        const toNumber = Number.parseFloat(toValue);
+                        return !Number.isNaN(fromNumber) && !Number.isNaN(toNumber) && fromNumber > toNumber;
+                    }
+
+                    if (spec.valueType === "date") {
+                        return fromValue > toValue;
+                    }
+
+                    return false;
+                }
+
+                function getFilterUiState(filterState, condition) {
+                    if (isFilterInvalid(filterState, condition)) {
+                        return "invalid";
+                    }
+                    return isFilterActive(filterState, condition) ? "active" : "inactive";
+                }
+
+                return {
+                    createFilterState: function (schema) {
+                        return { registry: createRegistry(schema), nextId: 1 };
+                    },
+                    createCondition: function (filterState, seed) {
+                        return normalizeCondition(filterState, seed || {});
+                    },
+                    sanitizeConditions: function (filterState, conditions) {
+                        return (Array.isArray(conditions) ? conditions : []).map(function (condition) {
+                            return normalizeCondition(filterState, condition || {});
+                        });
+                    },
+                    normalizeCondition: normalizeCondition,
+                    getFieldDefinition: getFieldDefinition,
+                    getOperatorOptions: getOperatorOptions,
+                    resolveValueInputSpec: resolveValueInputSpec,
+                    renderValueControl: renderValueControl,
+                    serializeConditions: serializeConditions,
+                    isFilterActive: isFilterActive,
+                    getActiveFiltersCount: getActiveFiltersCount,
+                    isFilterInvalid: isFilterInvalid,
+                    getFilterUiState: getFilterUiState,
+                    isConditionComplete: isFilterActive,
+                    shouldResetValue: shouldResetValue,
+                    getDefaultOperator: getDefaultOperator,
+                    getDefaultValue: getDefaultValue
+                };
+            }
+
+            const storageKeyColumns = "asset-list-columns-v2";
+            const storageKeyLayoutMode = "asset-list-mode-v1";
+            const storageKeyRejectedDismissed = "asset-rejected-dismissed-v1";
+            const apiUrl = shell.dataset.apiUrl;
+            const exportUrl = shell.dataset.exportUrl;
+            const assetListMode = shell.dataset.assetListMode || "active";
+            const isArchiveMode = assetListMode === "archive";
+            const enabledFeatures = {
+                assetArchive: {{ features.asset_archive|yesno:"true,false" }},
+                assetLabels: {{ features.asset_labels|yesno:"true,false" }},
+                assetLtDocuments: {{ features.asset_lt_documents|yesno:"true,false" }},
+                assetWithdraw: {{ features.asset_withdraw|yesno:"true,false" }}
+            };
+            const createUrl = shell.dataset.createUrl;
+            const locationOptionsApiUrl = "/api/locations/options/";
+            const bulkMoveApiUrl = "/api/assets/bulk-move/";
+            const bulkWithdrawApiUrl = "/api/assets/bulk-withdraw/";
+            const ltGenerateUrl = "{% url 'assets:lt-generate' %}";
+            const detailTemplate = shell.dataset.detailUrlTemplate;
+            const defaultPageSize = 50;
+            const searchDebounceMs = 300;
+            const filterSchemaNode = document.getElementById("asset-filter-schema");
+            const filterHelpers = window.AssetListFilters || createInlineFilterHelpers();
+            const filterSchema = filterSchemaNode ? JSON.parse(filterSchemaNode.textContent) : [];
+            const filterState = filterHelpers.createFilterState(filterSchema);
+            const dateColumns = new Set([
+                "updated_at",
+                "purchase_date",
+                "commissioning_date",
+                "last_inventory_date",
+                "last_inventory_at",
+                "next_review_date",
+                "warranty_until",
+                "insurance_until"
+            ]);
+            const displayColumns = {
+                asset_type: "asset_type_display",
+                status: "status_display",
+                technical_condition: "technical_condition_display",
+                is_active: "is_active_display"
+            };
+
+            const defaultColumns = [
+                { key: "select", label: "", visible: true, sortable: false, sticky: true, className: "head-checkbox cell-checkbox" },
+                { key: "inventory_number", label: "Nr inwentarzowy", visible: true, sortable: true, sticky: true, className: "cell-inventory" },
+                { key: "name", label: "Nazwa", visible: true, sortable: true, sticky: true, className: "cell-name" },
+                { key: "status", label: "Status", visible: true, sortable: true, sticky: true, className: "cell-status" },
+                { key: "location", label: "Lokalizacja", visible: true, sortable: true, sticky: false, className: "" },
+                { key: "category", label: "Kategoria", visible: true, sortable: true, sticky: false, className: "" },
+                { key: "updated_at", label: "Data modyfikacji", visible: true, sortable: true, sticky: false, className: "" },
+                { key: "purchase_value", label: "Wartość", visible: true, sortable: true, sticky: false, className: "cell-value" },
+                { key: "current_quantity", label: "Ilość", visible: true, sortable: false, sticky: false, className: "cell-value" },
+                { key: "asset_type", label: "Rodzaj", visible: true, sortable: true, sticky: false, className: "" },
+                { key: "manufacturer", label: "Producent", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "model", label: "Model", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "barcode", label: "Kod kreskowy", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "department", label: "Dział", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "organizational_unit", label: "Jednostka org.", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "room", label: "Pomieszczenie", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "responsible_person", label: "Osoba odpowiedzialna", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "current_user", label: "Aktualny użytkownik", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "technical_condition", label: "Stan techniczny", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "purchase_date", label: "Data zakupu", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "commissioning_date", label: "Przyjęcie do użycia", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "ot_document_number", label: "Dokument OT", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "invoice_number", label: "Nr dokumentu", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "external_id", label: "ID zewnętrzne", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "cost_center", label: "MPK / koszt", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "last_inventory_date", label: "Ost. inwentaryzacja", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "last_inventory_at", label: "Data inwent.", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "last_inventory_session_number", label: "Sesja inwent.", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "next_review_date", label: "Nast. przegląd", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "warranty_until", label: "Gwarancja do", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "insurance_until", label: "Ubezpieczenie do", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "serial_number", label: "Nr seryjny", visible: false, sortable: true, sticky: false, className: "" },
+                { key: "is_active", label: "Aktywny", visible: false, sortable: true, sticky: false, className: "" }
+            ];
+
+            const labelByKey = {};
+            defaultColumns.forEach(function (column) {
+                labelByKey[column.key] = column.label || "Zaznacz";
+            });
+
+            const elements = {
+                searchInput: shell.querySelector('[data-role="search-input"]'),
+                statusFilter: document.getElementById("asset-status-filter"),
+                locationFilter: document.getElementById("asset-location-filter"),
+                addFilterButton: document.getElementById("asset-add-filter"),
+                clearFiltersButton: document.getElementById("asset-clear-filters"),
+                filterCount: document.getElementById("asset-filter-count"),
+                filterList: document.getElementById("asset-filter-list"),
+                filterEmpty: document.getElementById("asset-filter-empty"),
+                filtersSection: shell.querySelector(".asset-list-filters"),
+                managementToolbar: document.getElementById("asset-management-toolbar"),
+                managementEditButton: document.getElementById("asset-management-edit"),
+                managementDeleteButton: document.getElementById("asset-management-delete"),
+                createSetButton: document.getElementById("asset-create-set"),
+                managementAddButton: document.getElementById("asset-management-add"),
+                moveTrigger: document.getElementById("asset-move-trigger"),
+                printLabelsButton: document.getElementById("asset-print-labels"),
+                ltButton: document.getElementById("asset-generate-lt"),
+                ltDateGroup: document.getElementById("asset-lt-date-group"),
+                ltDateInput: document.getElementById("asset-lt-date"),
+                moveTarget: document.getElementById("asset-move-target"),
+                movePopup: document.getElementById("asset-move-popup"),
+                moveSearch: document.getElementById("asset-move-search"),
+                moveBreadcrumb: document.getElementById("asset-move-breadcrumb"),
+                moveList: document.getElementById("asset-move-list"),
+                moveBack: document.getElementById("asset-move-back"),
+                moveSelectCurrent: document.getElementById("asset-move-select-current"),
+                moveFooterMeta: document.getElementById("asset-move-footer-meta"),
+                columnsContainer: shell.querySelector(".asset-list-table-tools"),
+                columnsTrigger: shell.querySelector(".asset-list-columns"),
+                columnsToggle: document.getElementById("asset-columns-toggle"),
+                exportCsvButton: document.getElementById("asset-export-csv"),
+                listNotice: document.getElementById("asset-list-notice"),
+                columnsPanel: document.getElementById("asset-columns-panel"),
+                columnsOptions: document.getElementById("asset-columns-options"),
+                tableWrap: shell.querySelector(".asset-list-table-wrap"),
+                tableHead: document.getElementById("asset-table-head"),
+                tableBody: document.getElementById("asset-table-body"),
+                stickyScrollbar: document.getElementById("asset-table-sticky-scrollbar"),
+                stickyScrollbarTrack: document.getElementById("asset-table-sticky-scrollbar-track"),
+                stickyScrollbarSpacer: document.getElementById("asset-table-sticky-scrollbar-spacer"),
+                resultsSummary: document.getElementById("asset-results-summary"),
+                activeSort: document.getElementById("asset-active-sort"),
+                pageSummary: document.getElementById("asset-page-summary"),
+                prevButton: document.getElementById("asset-prev-page"),
+                nextButton: document.getElementById("asset-next-page")
+            };
+
+            const state = {
+                page: 1,
+                pageSize: defaultPageSize,
+                search: "",
+                status: "",
+                location: "",
+                moveTargetId: null,
+                moveTargetPath: "",
+                moveSearch: "",
+                moveCurrentPath: [],
+                moveCurrentParentId: null,
+                moveCurrentItems: [],
+                moveLocationOptions: [],
+                moveTreeRoots: [],
+                moveTreeById: {},
+                moveTreeByPath: {},
+                moveOptionsLoaded: false,
+                moveOptionsLoading: false,
+                moveOptionsError: "",
+                moveSubmitting: false,
+                withdrawSubmitting: false,
+                ltSubmitting: false,
+                filters: [],
+                ordering: "-updated_at",
+                columns: loadColumns(),
+                layoutMode: loadLayoutMode(),
+                preparedSets: new Set(),
+                lastPayload: null,
+                requestToken: 0,
+                activeController: null
+            };
+let searchDebounceId = null;
+
+            arrangeSearchAndFiltersLayout();
+            applyLayoutMode(state.layoutMode);
+            syncControls();
+            renderFilterRows();
+            renderColumnPanel();
+            fetchAndRender();
+            bindEvents();
+
+            function bindEvents() {
+                elements.searchInput.addEventListener("input", function (event) {
+                    const value = event.target.value.trim();
+                    window.clearTimeout(searchDebounceId);
+                    searchDebounceId = window.setTimeout(function () {
+                        updateState({ search: value, page: 1 });
+                    }, searchDebounceMs);
+                });
+
+                elements.statusFilter.addEventListener("change", function (event) {
+                    updateState({ status: event.target.value, page: 1 });
+                });
+
+                elements.locationFilter.addEventListener("change", function (event) {
+                    updateState({ location: event.target.value, page: 1 });
+                });
+
+                elements.addFilterButton.addEventListener("click", function () {
+                    const nextFilters = state.filters.slice();
+                    nextFilters.push(filterHelpers.createCondition(filterState));
+                    updateState({ filters: nextFilters, page: 1 });
+                });
+
+                elements.clearFiltersButton.addEventListener("click", function () {
+                    if (!state.filters.length) {
+                        return;
+                    }
+                    updateState({ filters: [], page: 1 });
+                });
+
+                elements.filterList.addEventListener("change", function (event) {
+                    const row = event.target.closest("[data-filter-id]");
+                    if (!row) {
+                        return;
+                    }
+                    applyFilterRowChange(row, event.target);
+                });
+
+                elements.filterList.addEventListener("click", function (event) {
+                    const removeButton = event.target.closest("[data-role='remove-filter']");
+                    if (!removeButton) {
+                        return;
+                    }
+                    const row = removeButton.closest("[data-filter-id]");
+                    if (!row) {
+                        return;
+                    }
+                    updateState({
+                        filters: state.filters.filter(function (condition) {
+                            return condition.id !== row.dataset.filterId;
+                        }),
+                        page: 1
+                    });
+                });
+
+                elements.columnsToggle.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                    toggleColumnsPanel();
+                });
+
+                elements.columnsPanel.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                });
+
+                elements.exportCsvButton.addEventListener("click", function () {
+                    window.location.assign(buildExportUrl());
+                });
+
+                document.addEventListener("click", function (event) {
+                    if (!elements.columnsContainer.contains(event.target)) {
+                        closeColumnsPanel();
+                    }
+                });
+
+                document.addEventListener("keydown", function (event) {
+                    if (event.key === "Escape") {
+                        closeColumnsPanel();
+                        closeMovePopup();
+                    }
+                });
+
+                elements.moveTrigger.addEventListener("click", function () {
+                    if (isArchiveMode) {
+                        return;
+                    }
+                    if (state.moveSubmitting) {
+                        return;
+                    }
+
+                    const selectedAssetIds = getSelectedAssetIds();
+                    if (!selectedAssetIds.length) {
+                        window.alert("Zaznacz co najmniej jeden środek do przeniesienia.");
+                        return;
+                    }
+
+                    if (!state.moveTargetId) {
+                        openMovePopup();
+                        return;
+                    }
+
+                    submitBulkMove(selectedAssetIds);
+                });
+                elements.moveTarget.addEventListener("click", function () {
+                    if (isArchiveMode) {
+                        return;
+                    }
+                    openMovePopup();
+                });
+                elements.moveSearch.addEventListener("input", function (event) {
+                    state.moveSearch = event.target.value || "";
+                    renderMovePicker();
+                });
+                elements.movePopup.addEventListener("click", function (event) {
+                    if (event.target === elements.movePopup) {
+                        closeMovePopup();
+                    }
+                });
+                elements.moveList.addEventListener("click", function (event) {
+                    const option = event.target.closest("[data-move-location]");
+                    if (!option) {
+                        return;
+                    }
+                    const mode = option.dataset.moveMode || "";
+                    if (mode === "search") {
+                        selectMoveLocation(option.dataset.moveLocationId, option.dataset.moveLocationPath);
+                        return;
+                    }
+                    const node = state.moveTreeById[String(option.dataset.moveLocationId)];
+                    if (!node) {
+                        return;
+                    }
+                    if (!node.children.length) {
+                        selectMoveLocation(node.id, node.path);
+                        return;
+                    }
+                    openMoveLevel(node.id);
+                });
+                elements.moveBreadcrumb.addEventListener("click", function (event) {
+                    const crumb = event.target.closest("[data-move-breadcrumb-id]");
+                    if (!crumb) {
+                        return;
+                    }
+                    openMoveLevel(crumb.dataset.moveBreadcrumbId);
+                });
+                elements.moveBack.addEventListener("click", function () {
+                    navigateMoveUp();
+                });
+                elements.moveSelectCurrent.addEventListener("click", function () {
+                    selectCurrentMoveLocation();
+                });
+
+                elements.managementDeleteButton.addEventListener("click", handleDeleteRecordAction);
+
+                elements.managementAddButton.addEventListener("click", handleAddRecordAction);
+                elements.createSetButton.addEventListener('click', function () {
+                    const ids = getSelectedAssetIds();
+                    if (isArchiveMode || ids.length !== 1) return;
+                    const selected = elements.tableBody.querySelector('[data-asset-id="' + ids[0] + '"]');
+                    const row = selected && selected.closest('tr');
+                    if (!row || row.dataset.collectionKind) return;
+                    if (Number(row.dataset.quantity) > 1) {
+                        window.location.assign('/assets/' + ids[0] + '/group/create/');
+                        return;
+                    }
+                    if (!row.querySelector('[data-column-key="name"]')) {
+                        showListNotice('Włącz kolumnę Nazwa, aby dodać składniki przy nazwie środka.');
+                        return;
+                    }
+                    state.preparedSets.add(String(ids[0]));
+                    addComponentLink(row.querySelector('[data-column-key="name"]'), ids[0], null);
+                    const plus = row.querySelector('.asset-set-add');
+                    if (plus) plus.focus();
+                    showListNotice('Kliknij + przy nazwie, aby dodać pierwszy składnik. Zestaw powstanie po jego zapisaniu.');
+                    syncToolbarControls();
+                });
+
+                elements.printLabelsButton.addEventListener("click", function () {
+                    const ids = getSelectedAssetIds();
+                    if (!ids.length) {
+                        return;
+                    }
+                    window.open("/assets/labels/pdf/?ids=" + ids.join(","), "_blank");
+                });
+
+                // Set default date to today (YYYY-MM-DD) on init
+                (function () {
+                    const today = new Date();
+                    const y = today.getFullYear();
+                    const m = String(today.getMonth() + 1).padStart(2, "0");
+                    const d = String(today.getDate()).padStart(2, "0");
+                    elements.ltDateInput.value = y + "-" + m + "-" + d;
+                }());
+
+                elements.ltButton.addEventListener("click", function () {
+                    const ids = getSelectedAssetIds();
+                    if (!ids.length || state.ltSubmitting) {
+                        return;
+                    }
+                    const actionDate = (elements.ltDateInput && elements.ltDateInput.value) || "";
+                    if (!actionDate) {
+                        showListNotice("Wybierz datę likwidacji przed wygenerowaniem dokumentu LT.");
+                        elements.ltDateInput && elements.ltDateInput.focus();
+                        return;
+                    }
+                    submitLtGenerate(ids, actionDate);
+                });
+
+                elements.tableHead.addEventListener("change", function (event) {
+                    const selectAll = event.target.closest("[data-role='asset-select-all']");
+                    if (!selectAll) {
+                        return;
+                    }
+                    getAssetSelectInputs().forEach(function (input) {
+                        input.checked = selectAll.checked;
+                    });
+                    syncSelectAllControl();
+                    syncToolbarControls();
+                });
+
+                elements.tableBody.addEventListener("change", function (event) {
+                    const selectedAsset = event.target.closest("[data-role='asset-select']");
+                    if (selectedAsset) {
+                        syncSelectAllControl();
+                        syncToolbarControls();
+                        return;
+                    }
+                });
+
+                elements.tableBody.addEventListener("click", function (event) {
+                    const dismiss = event.target.closest('[data-role="dismiss-rejected"]');
+                    if (!dismiss) {
+                        return;
+                    }
+                    dismissRejectedUpdateComment(dismiss.dataset.assetId);
+                    const comment = dismiss.closest(".asset-rejected-update-comment");
+                    if (comment) {
+                        comment.remove();
+                    }
+                });
+
+                elements.tableWrap.addEventListener("scroll", function () {
+                    syncStickyScrollbarPosition("table");
+                });
+
+                elements.stickyScrollbarTrack.addEventListener("scroll", function () {
+                    syncStickyScrollbarPosition("sticky");
+                });
+
+                elements.prevButton.addEventListener("click", function () {
+                    if (!elements.prevButton.disabled) {
+                        updateState({ page: Math.max(1, state.page - 1) });
+                    }
+                });
+
+                elements.nextButton.addEventListener("click", function () {
+                    if (!elements.nextButton.disabled) {
+                        updateState({ page: state.page + 1 });
+                    }
+                });
+
+                window.addEventListener("resize", function () {
+                    updateStickyOffsets();
+                    syncStickyScrollbar();
+                });
+            }
+
+            function updateState(patch) {
+                state.page = patch.page !== undefined ? patch.page : state.page;
+                state.pageSize = patch.pageSize !== undefined ? patch.pageSize : state.pageSize;
+                state.search = patch.search !== undefined ? patch.search : state.search;
+                state.status = patch.status !== undefined ? patch.status : state.status;
+                state.location = patch.location !== undefined ? patch.location : state.location;
+                state.filters = patch.filters !== undefined
+                    ? filterHelpers.sanitizeConditions(filterState, patch.filters)
+                    : state.filters;
+                state.ordering = patch.ordering !== undefined ? patch.ordering : state.ordering;
+                syncControls();
+                renderFilterRows();
+                fetchAndRender();
+            }
+
+            function fetchAndRender() {
+                const requestToken = state.requestToken + 1;
+                state.requestToken = requestToken;
+
+                if (state.activeController) {
+                    state.activeController.abort();
+                }
+
+                const controller = new AbortController();
+                state.activeController = controller;
+
+                renderLoadingState();
+
+                fetch(buildApiUrl(), {
+                    headers: { "X-Requested-With": "XMLHttpRequest" },
+                    signal: controller.signal
+                })
+                    .then(function (response) {
+                        if (!response.ok) {
+                            throw new Error("Fetch failed");
+                        }
+                        return response.json();
+                    })
+                    .then(function (payload) {
+                        if (requestToken !== state.requestToken) {
+                            return;
+                        }
+
+                        state.lastPayload = payload;
+                        state.page = payload.pagination.page;
+                        state.pageSize = payload.pagination.page_size;
+                        state.search = payload.filters.search || "";
+                        state.status = payload.filters.status || "";
+                        state.location = payload.filters.location || "";
+                        state.ordering = payload.filters.ordering || "-updated_at";
+                        state.activeController = null;
+
+                        renderFromPayload(payload);
+                    })
+                    .catch(function (error) {
+                        if (error.name !== "AbortError") {
+                            state.activeController = null;
+                            renderErrorState();
+                        }
+                    });
+            }
+
+            function renderFromPayload(payload) {
+                renderHead();
+                renderRows(payload.results || []);
+                renderPagination(payload.pagination);
+                if (payload.hierarchy) elements.resultsSummary.textContent += ' najwyższego poziomu (elementy zestawów po rozwinięciu)';
+                updateSortLabel();
+                syncControls();
+                updateStickyOffsets();
+                syncStickyScrollbar();
+            }
+
+            function renderFilterRows() {
+                elements.filterList.innerHTML = "";
+                elements.filterEmpty.hidden = state.filters.length > 0;
+                elements.filtersSection.hidden = state.filters.length === 0;
+                elements.clearFiltersButton.disabled = !state.filters.length;
+                elements.filterCount.textContent = "Aktywne filtry: " + getActiveFiltersCount();
+
+                state.filters.forEach(function (condition) {
+                    elements.filterList.appendChild(buildFilterRow(condition));
+                });
+            }
+
+            function getActiveFiltersCount() {
+                return filterHelpers.getActiveFiltersCount(filterState, state.filters);
+            }
+
+            function buildFilterRow(condition) {
+                const definition = filterHelpers.getFieldDefinition(filterState, condition.field);
+                const operatorOptions = filterHelpers.getOperatorOptions(filterState, condition.field);
+                const valueSpec = filterHelpers.resolveValueInputSpec(filterState, condition.field, condition.operator, condition.value);
+                const filterUiState = filterHelpers.getFilterUiState(filterState, condition);
+                const row = document.createElement("div");
+                row.className = "asset-filter-row";
+                row.classList.add("filter--" + filterUiState);
+                row.dataset.filterId = condition.id;
+
+                const fieldWrapper = document.createElement("div");
+                fieldWrapper.className = "asset-filter-field";
+                const fieldLabel = document.createElement("label");
+                fieldLabel.className = "visually-hidden";
+                fieldLabel.textContent = "Pole";
+                const fieldSelect = document.createElement("select");
+                fieldSelect.className = "asset-filter-select";
+                fieldSelect.dataset.role = "field";
+                fieldSelect.setAttribute("aria-label", "Pole");
+                filterState.registry.fields.forEach(function (field) {
+                    const option = document.createElement("option");
+                    option.value = field.field;
+                    option.textContent = field.label;
+                    option.selected = field.field === condition.field;
+                    fieldSelect.appendChild(option);
+                });
+                fieldWrapper.appendChild(fieldLabel);
+                fieldWrapper.appendChild(fieldSelect);
+
+                const operatorWrapper = document.createElement("div");
+                operatorWrapper.className = "asset-filter-field";
+                const operatorLabel = document.createElement("label");
+                operatorLabel.className = "visually-hidden";
+                operatorLabel.textContent = "Operator";
+                const operatorSelect = document.createElement("select");
+                operatorSelect.className = "asset-filter-select";
+                operatorSelect.dataset.role = "operator";
+                operatorSelect.setAttribute("aria-label", "Operator");
+                operatorOptions.forEach(function (operator) {
+                    const option = document.createElement("option");
+                    option.value = operator.value;
+                    option.textContent = operator.label;
+                    option.selected = operator.value === condition.operator;
+                    operatorSelect.appendChild(option);
+                });
+                operatorWrapper.appendChild(operatorLabel);
+                operatorWrapper.appendChild(operatorSelect);
+
+                const valueWrapper = document.createElement("div");
+                valueWrapper.className = "asset-filter-field asset-filter-value";
+                const valueLabel = document.createElement("label");
+                valueLabel.className = "visually-hidden";
+                valueLabel.textContent = "Wartość";
+                valueWrapper.appendChild(valueLabel);
+                valueWrapper.appendChild(buildValueControl(condition, definition, valueSpec));
+
+                const actionWrapper = document.createElement("div");
+                actionWrapper.className = "asset-filter-field";
+                const actionLabel = document.createElement("label");
+                actionLabel.className = "visually-hidden";
+                actionLabel.textContent = "Usuń";
+                const removeButton = document.createElement("button");
+                removeButton.type = "button";
+                removeButton.className = "ui-btn ui-btn--danger asset-filter-remove";
+                removeButton.dataset.role = "remove-filter";
+                removeButton.setAttribute("aria-label", "Usuń filtr");
+                removeButton.title = "Usuń filtr";
+                removeButton.textContent = "×";
+                actionWrapper.appendChild(actionLabel);
+                actionWrapper.appendChild(removeButton);
+
+                row.appendChild(fieldWrapper);
+                row.appendChild(operatorWrapper);
+                row.appendChild(valueWrapper);
+                row.appendChild(actionWrapper);
+                return row;
+            }
+
+            function buildValueControl(condition, definition, valueSpec) {
+                const spec = valueSpec || filterHelpers.resolveValueInputSpec(filterState, condition.field, condition.operator, condition.value);
+                return filterHelpers.renderValueControl(spec);
+
+                /* legacy renderer removed
+                if (config.isRange) {
+                    const rangeValue = condition.value && typeof condition.value === "object" && !Array.isArray(condition.value)
+                        ? condition.value
+                        : { from: "", to: "" };
+                    const rangeWrapper = document.createElement("div");
+                    rangeWrapper.className = "asset-filter-range";
+
+                    const fromInput = document.createElement("input");
+                    fromInput.className = "asset-filter-input";
+                    fromInput.dataset.role = "value-from";
+                    fromInput.setAttribute("aria-label", "Wartość od");
+                    fromInput.type = config.inputType;
+                    fromInput.placeholder = "od";
+                    fromInput.value = rangeValue.from || "";
+                    if (config.inputType === "number") {
+                        fromInput.step = "any";
+                    }
+
+                    const toInput = document.createElement("input");
+                    toInput.className = "asset-filter-input";
+                    toInput.dataset.role = "value-to";
+                    toInput.setAttribute("aria-label", "Wartość do");
+                    toInput.type = config.inputType;
+                    toInput.placeholder = "do";
+                    toInput.value = rangeValue.to || "";
+                    if (config.inputType === "number") {
+                        toInput.step = "any";
+                    }
+
+                    rangeWrapper.appendChild(fromInput);
+                    rangeWrapper.appendChild(toInput);
+                    return rangeWrapper;
+                }
+
+                if (config.inputType === "select") {
+                    control = document.createElement("select");
+                    control.className = "asset-filter-select";
+                    control.dataset.role = "value";
+                    control.setAttribute("aria-label", "Wartość");
+                    if (config.multiple) {
+                        control.multiple = true;
+                        control.size = Math.min(Math.max(config.choices.length, 3), 6);
+                    } else {
+                        const emptyOption = document.createElement("option");
+                        emptyOption.value = "";
+                        emptyOption.textContent = "Wybierz";
+                        control.appendChild(emptyOption);
+                    }
+
+                    const selectedValues = Array.isArray(condition.value) ? condition.value : [condition.value];
+                    config.choices.forEach(function (choice) {
+                        const option = document.createElement("option");
+                        option.value = choice.value;
+                        option.textContent = choice.label;
+                        option.selected = selectedValues.indexOf(choice.value) !== -1;
+                        control.appendChild(option);
+                    });
+                    return control;
+                }
+
+                control = document.createElement("input");
+                control.className = "asset-filter-input";
+                control.dataset.role = "value";
+                control.type = config.inputType;
+                if (config.inputType === "number") {
+                    control.step = "any";
+                    control.placeholder = "np. 1000";
+                } else if (config.inputType === "date") {
+                    control.placeholder = "YYYY-MM-DD";
+                }
+                control.value = Array.isArray(condition.value) ? "" : (condition.value || "");
+                if (definition && definition.type === "text") {
+                    control.placeholder = "Wpisz wartość";
+                }
+                if (definition && definition.type === "text") {
+                    control.placeholder = "Wpisz tekst...";
+                }
+                return control;
+                */
+            }
+
+            function updateFilterValue(filterId, nextValue) {
+                updateState({
+                    filters: state.filters.map(function (condition) {
+                        if (condition.id !== filterId) {
+                            return condition;
+                        }
+                        return filterHelpers.normalizeCondition(filterState, {
+                            id: condition.id,
+                            field: condition.field,
+                            operator: condition.operator,
+                            value: nextValue
+                        });
+                    }),
+                    page: 1
+                });
+            }
+
+            function updateFilterRangeValue(filterId, part, nextValue) {
+                updateState({
+                    filters: state.filters.map(function (condition) {
+                        if (condition.id !== filterId) {
+                            return condition;
+                        }
+                        const currentValue = condition.value && typeof condition.value === "object" && !Array.isArray(condition.value)
+                            ? condition.value
+                            : { from: "", to: "" };
+                        return filterHelpers.normalizeCondition(filterState, {
+                            id: condition.id,
+                            field: condition.field,
+                            operator: condition.operator,
+                            value: Object.assign({}, currentValue, {
+                                [part]: nextValue
+                            })
+                        });
+                    }),
+                    page: 1
+                });
+            }
+
+            function updateFilterDefinition(filterId, nextField, nextOperator) {
+                updateState({
+                    filters: state.filters.map(function (condition) {
+                        if (condition.id !== filterId) {
+                            return condition;
+                        }
+
+                        const definition = filterHelpers.getFieldDefinition(filterState, nextField);
+                        if (!definition) {
+                            return condition;
+                        }
+
+                        let operator = nextOperator;
+                        if (filterHelpers.getOperatorOptions(filterState, nextField).every(function (item) { return item.value !== operator; })) {
+                            operator = filterHelpers.getDefaultOperator(definition);
+                        }
+
+                        const currentSpec = filterHelpers.resolveValueInputSpec(filterState, condition.field, condition.operator, condition.value);
+                        const nextSpec = filterHelpers.resolveValueInputSpec(filterState, nextField, operator, condition.value);
+                        const nextValue = filterHelpers.shouldResetValue(currentSpec, nextSpec)
+                            ? filterHelpers.getDefaultValue(definition, operator)
+                            : condition.value;
+
+                        return filterHelpers.normalizeCondition(filterState, {
+                            id: condition.id,
+                            field: nextField,
+                            operator: operator,
+                            value: nextValue
+                        });
+                    }),
+                    page: 1
+                });
+            }
+
+            function readSingleControlValue(control) {
+                if (control.tagName === "SELECT" && control.multiple) {
+                    return Array.from(control.selectedOptions).map(function (option) {
+                        return option.value;
+                    });
+                }
+                return control.value;
+            }
+
+            function applyFilterRowChange(row, target) {
+                const condition = state.filters.find(function (item) {
+                    return item.id === row.dataset.filterId;
+                });
+                if (!condition) {
+                    return;
+                }
+
+                const fieldSelect = row.querySelector("[data-role='field']");
+                const operatorSelect = row.querySelector("[data-role='operator']");
+                const field = fieldSelect ? fieldSelect.value : condition.field;
+                const operator = operatorSelect ? operatorSelect.value : condition.operator;
+                const role = target && target.dataset ? target.dataset.role : "";
+
+                if (role === "field" || role === "operator") {
+                    updateFilterDefinition(condition.id, field, operator);
+                    return;
+                }
+
+                if (role === "value") {
+                    updateFilterValue(condition.id, readSingleControlValue(target));
+                    return;
+                }
+
+                if (role === "value-range-part") {
+                    updateFilterRangeValue(condition.id, target.dataset.part, target.value);
+                    return;
+                }
+
+            }
+
+            function renderHead() {
+                const visibleColumns = getVisibleColumns();
+                elements.tableHead.innerHTML = "";
+
+                visibleColumns.forEach(function (column, visibleIndex) {
+                    const th = document.createElement("th");
+                    th.dataset.columnKey = column.key;
+                    th.className = buildColumnClassName(column, visibleIndex, visibleColumns);
+
+                    if (column.key === "select") {
+                        th.innerHTML = '<input type="checkbox" aria-label="Zaznacz wszystkie środki na stronie" title="Zaznacz wszystkie środki na stronie" data-role="asset-select-all">';
+                    } else {
+                        th.textContent = column.label;
+                    }
+
+                    if (column.sortable) {
+                        th.classList.add("is-sortable");
+                        th.setAttribute("role", "button");
+                        th.tabIndex = 0;
+                        th.appendChild(buildSortIndicator(column.key));
+                        th.addEventListener("click", function () {
+                            updateState({ ordering: getNextOrdering(column.key), page: 1 });
+                        });
+                        th.addEventListener("keydown", function (event) {
+                            if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                updateState({ ordering: getNextOrdering(column.key), page: 1 });
+                            }
+                        });
+                    }
+
+                    elements.tableHead.appendChild(th);
+                });
+            }
+
+            function getAlertUrgencyLevel(nextDateStr) {
+                if (!nextDateStr) return "scheduled";
+                var today = new Date();
+                today.setHours(0, 0, 0, 0);
+                var diffDays = Math.floor((new Date(nextDateStr) - today) / 86400000);
+                if (diffDays < 0) return "overdue";
+                if (diffDays <= 7) return "due-soon";
+                if (diffDays <= 30) return "scheduled";
+                return "upcoming";
+            }
+
+            function addComponentLink(cell, assetId, collectionId) {
+                if (!cell || cell.querySelector('.asset-set-add')) return;
+                const plus = document.createElement('a');
+                plus.className = 'ui-btn ui-btn--secondary asset-set-add';
+                plus.href = collectionId ? '/assets/collections/' + collectionId + '/member/create/' : '/assets/' + assetId + '/set/component/create/';
+                plus.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>';
+                plus.setAttribute('aria-label', 'Dodaj składnik zestawu');
+                plus.title = 'Dodaj składnik zestawu';
+                const name = cell.querySelector('.asset-name-link');
+                if (name) {
+                    name.style.display = 'inline';
+                    name.insertAdjacentElement('afterend', plus);
+                } else {
+                    cell.appendChild(plus);
+                }
+            }
+
+            function createAssetRow(row, depth, parentId) {
+                const visibleColumns = getVisibleColumns();
+                    const tr = document.createElement("tr");
+                    tr.dataset.collectionKind = row.collection ? row.collection.kind : "";
+                    tr.dataset.quantity = String(row.current_quantity);
+                    if (depth) { tr.dataset.setParent = String(parentId); tr.id = 'set-element-' + parentId + '-' + row.id; }
+
+                    visibleColumns.forEach(function (column, visibleIndex) {
+                        const td = document.createElement("td");
+                        td.dataset.columnKey = column.key;
+                        td.className = buildColumnClassName(column, visibleIndex, visibleColumns);
+
+                        if (column.key === "select") {
+                            td.innerHTML = '<input type="checkbox" aria-label="Zaznacz środek" data-role="asset-select" data-asset-id="' + row.id + '">';
+                        } else if (column.key === "name") {
+                            if (depth) { td.style.paddingLeft = '30px'; }
+                            if (!depth && row.collection && row.collection.kind === 'set' && row.collection.role === 'parent' && row.collection.child_count) {
+                                const toggle = document.createElement('button');
+                                toggle.type = 'button'; toggle.className = 'asset-set-toggle';
+                                toggle.textContent = '▶'; toggle.setAttribute('aria-expanded', 'false');
+                                toggle.setAttribute('aria-label', 'Rozwiń elementy: ' + row.name);
+                                toggle.style.cssText = 'border:0;background:none;padding:4px 8px 4px 0;cursor:pointer;font:inherit';
+                                toggle.addEventListener('click', () => toggleSetRows(row, tr, toggle));
+                                td.appendChild(toggle);
+                            }
+                            const link = document.createElement("a");
+                            link.href = buildDetailUrl(row.id);
+                            link.className = "asset-name-link";
+                            if (!depth && row.collection && row.collection.role === 'parent') link.style.display = 'inline';
+                            link.textContent = row.name || "-";
+                            td.appendChild(link);
+                            if (!depth && row.collection && row.collection.kind === 'set' && row.collection.role === 'parent') {
+                                const count = document.createElement('small');
+                                count.textContent = ' · ' + row.collection.child_count + ' dostępnych elementów';
+                                td.appendChild(count);
+                            }
+                            if (!isArchiveMode && !depth && ((row.collection && row.collection.kind === 'set' && row.collection.role === 'parent' && row.collection.can_add_component) || (!row.collection && state.preparedSets.has(String(row.id))))) {
+                                addComponentLink(td, row.id, row.collection ? row.collection.id : null);
+                            }
+                            const badgeRow = document.createElement("div");
+                            badgeRow.className = "asset-name-badges";
+                            if (row.collection) {
+                                const collectionLink = document.createElement("a");
+                                collectionLink.href = "/assets/collections/" + row.collection.id + "/";
+                                collectionLink.className = "asset-info-pill";
+                                collectionLink.textContent = (row.collection.kind === "group" ? "GRUPA: " : "Zestaw: ") + row.collection.name;
+                                badgeRow.appendChild(collectionLink);
+                            }
+                            if (row.has_pending_update) {
+                                const pending = document.createElement("span");
+                                pending.className = "asset-info-pill asset-info-pill--approval";
+                                pending.textContent = "Oczekuje";
+                                badgeRow.appendChild(pending);
+                            } else if (row.has_rejected_update) {
+                                const rejected = document.createElement("span");
+                                rejected.className = "asset-info-pill asset-info-pill--rejected";
+                                rejected.textContent = "Odrzucono";
+                                badgeRow.appendChild(rejected);
+                            }
+                            if (row.has_active_service_alert) {
+                                const alertBadge = document.createElement("span");
+                                alertBadge.className = "asset-info-pill asset-service-alert-" + getAlertUrgencyLevel(row.service_alert_next_date);
+                                alertBadge.textContent = "Alert serwisowy";
+                                badgeRow.appendChild(alertBadge);
+                            }
+                            if (badgeRow.hasChildNodes()) {
+                                td.appendChild(badgeRow);
+                            }
+                            if (row.has_rejected_update && row.rejected_update_comment && !isRejectedUpdateCommentDismissed(row.id)) {
+                                const comment = document.createElement("div");
+                                comment.className = "asset-rejected-update-comment";
+                                comment.title = row.rejected_update_comment;
+                                const commentText = document.createElement("div");
+                                commentText.className = "asset-rejected-update-text";
+                                commentText.textContent = "Powód: " + row.rejected_update_comment;
+                                comment.appendChild(commentText);
+                                const dismiss = document.createElement("span");
+                                dismiss.className = "asset-rejected-update-close";
+                                dismiss.dataset.role = "dismiss-rejected";
+                                dismiss.dataset.assetId = row.id;
+                                dismiss.textContent = "×";
+                                comment.appendChild(dismiss);
+                                td.appendChild(comment);
+                            }
+                        } else if (column.key === "status") {
+                            const pill = document.createElement("span");
+                            if (row.is_in_active_inventory) {
+                                pill.className = "asset-status-pill asset-runtime-status-pill";
+                                pill.textContent = row.runtime_status_display || "Inwentaryzowany";
+                            } else {
+                                pill.className = "asset-status-pill";
+                                pill.textContent = row.status_display || "-";
+                            }
+                            td.appendChild(pill);
+                        } else {
+                            td.textContent = getCellDisplayValue(column.key, row);
+                        }
+
+                        tr.appendChild(td);
+                    });
+
+                return tr;
+            }
+
+            async function toggleSetRows(row, parentTr, button, pageNumber) {
+                const setRows = () => Array.from(elements.tableBody.querySelectorAll('tr[data-set-parent="' + row.id + '"]'));
+                if (!pageNumber && button.getAttribute('aria-expanded') === 'true') {
+                    setRows().forEach(element => element.remove());
+                    button.setAttribute('aria-expanded', 'false'); button.textContent = '▶';
+                    button.removeAttribute('aria-controls'); syncSelectAllControl(); return;
+                }
+                button.disabled = true; button.textContent = '…';
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 15000);
+                try {
+                    const url = new URL(buildApiUrl(), window.location.origin);
+                    url.searchParams.set('hierarchy', '0'); url.searchParams.set('child_of', String(row.id));
+                    url.searchParams.set('page', String(pageNumber || 1));
+                    const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}, signal: controller.signal});
+                    if (!response.ok) throw new Error('Nie udało się pobrać składu.');
+                    const payload = await response.json();
+                    if (!parentTr.isConnected) return;
+                    let anchor = parentTr;
+                    setRows().filter(element => element.dataset.setMore).forEach(element => element.remove());
+                    const existing = setRows(); if (existing.length) anchor = existing[existing.length - 1];
+                    (payload.results || []).forEach(child => {
+                        const childTr = createAssetRow(child, 1, row.id);
+                        anchor.insertAdjacentElement('afterend', childTr); anchor = childTr;
+                    });
+                    if (payload.pagination.has_next || !(payload.results || []).length) {
+                        const more = document.createElement('tr'); more.dataset.setParent = String(row.id); more.dataset.setMore = '1';
+                        more.id = 'set-more-' + row.id;
+                        const cell = document.createElement('td'); cell.colSpan = getVisibleColumns().length;
+                        if (payload.pagination.has_next) {
+                            const load = document.createElement('button'); load.type = 'button'; load.className = 'ui-btn ui-btn--secondary';
+                            load.textContent = 'Pokaż kolejne elementy';
+                            load.addEventListener('click', () => {load.disabled=true;toggleSetRows(row, parentTr, button, payload.pagination.page + 1);});
+                            cell.appendChild(load);
+                        } else { cell.textContent = 'Brak elementów pasujących do bieżących filtrów.'; }
+                        more.appendChild(cell); anchor.insertAdjacentElement('afterend', more);
+                    }
+                    button.setAttribute('aria-expanded', 'true'); button.textContent = '▼';
+                    button.setAttribute('aria-controls', setRows().map(element => element.id).join(' '));
+                    button.title = ''; syncSelectAllControl();
+                } catch (error) {
+                    button.setAttribute('aria-expanded', 'false'); button.textContent = '▶';
+                    button.title = 'Nie udało się pobrać elementów. Kliknij, aby ponowić.';
+                    setRows().forEach(element => element.remove());
+                } finally {clearTimeout(timeout); button.disabled = false;}
+            }
+
+            function renderRows(rows) {
+                const visibleColumns = getVisibleColumns();
+                elements.tableBody.innerHTML = '';
+                if (!rows.length) {
+                    elements.tableBody.innerHTML = '<tr><td colspan="' + visibleColumns.length + '" class="asset-table-empty">Brak wyników dla bieżących filtrów.</td></tr>';
+                    syncSelectAllControl(); return;
+                }
+                rows.forEach(row => {
+                    const tr = createAssetRow(row, 0);
+                    elements.tableBody.appendChild(tr);
+                    if (row.context_only) {
+                        const button = tr.querySelector('.asset-set-toggle');
+                        if (button) toggleSetRows(row, tr, button);
+                    }
+                });
+                syncSelectAllControl();
+            }
+
+            function loadRejectedDismissedMap() {
+                try {
+                    return JSON.parse(window.localStorage.getItem(storageKeyRejectedDismissed) || "{}") || {};
+                } catch (error) {
+                    return {};
+                }
+            }
+
+            function isRejectedUpdateCommentDismissed(assetId) {
+                const dismissed = loadRejectedDismissedMap();
+                return Boolean(dismissed[String(assetId)]);
+            }
+
+            function dismissRejectedUpdateComment(assetId) {
+                if (!assetId) {
+                    return;
+                }
+                const dismissed = loadRejectedDismissedMap();
+                dismissed[String(assetId)] = true;
+                window.localStorage.setItem(storageKeyRejectedDismissed, JSON.stringify(dismissed));
+            }
+
+            function renderPagination(pagination) {
+                const totalItems = pagination.total_items || 0;
+                const totalPages = Math.max(pagination.total_pages || 1, 1);
+                const start = totalItems === 0 ? 0 : ((pagination.page - 1) * pagination.page_size) + 1;
+                const end = totalItems === 0 ? 0 : Math.min(pagination.page * pagination.page_size, totalItems);
+
+                elements.resultsSummary.textContent = start + "-" + end + " z " + totalItems + " rekordów";
+                elements.pageSummary.textContent = "Strona " + pagination.page + " z " + totalPages;
+                elements.prevButton.disabled = !pagination.has_previous;
+                elements.nextButton.disabled = !pagination.has_next;
+            }
+
+            function renderLoadingState() {
+                const columnCount = Math.max(getVisibleColumns().length, 1);
+                elements.tableBody.innerHTML = '<tr><td colspan="' + columnCount + '" class="asset-table-loading">Ładowanie danych...</td></tr>';
+                elements.prevButton.disabled = true;
+                elements.nextButton.disabled = true;
+                syncStickyScrollbar();
+            }
+
+            function renderErrorState() {
+                const columnCount = Math.max(getVisibleColumns().length, 1);
+                elements.tableBody.innerHTML = '<tr><td colspan="' + columnCount + '" class="asset-table-empty">Nie udało się pobrać danych.</td></tr>';
+                elements.resultsSummary.textContent = "Błąd ładowania danych";
+                elements.pageSummary.textContent = "Strona -";
+                updateSortLabel();
+                syncStickyScrollbar();
+            }
+
+            function renderColumnPanel() {
+                elements.columnsOptions.innerHTML = "";
+
+                state.columns.forEach(function (column, index) {
+                    const row = document.createElement("div");
+                    row.className = "asset-list-column-option";
+
+                    const checkbox = document.createElement("input");
+                    const checkboxId = "asset-column-toggle-" + column.key;
+                    checkbox.type = "checkbox";
+                    checkbox.id = checkboxId;
+                    checkbox.checked = column.visible;
+                    checkbox.disabled = column.key === "name";
+                    checkbox.addEventListener("change", function () {
+                        if (column.key !== "name") {
+                            column.visible = checkbox.checked;
+                            persistColumns();
+                            if (state.lastPayload) {
+                                renderFromPayload(state.lastPayload);
+                            } else {
+                                renderHead();
+                                renderLoadingState();
+                            }
+                            renderColumnPanel();
+                        }
+                    });
+
+                    const label = document.createElement("label");
+                    label.htmlFor = checkboxId;
+                    label.textContent = column.label || "Zaznacz";
+
+                    const moveUp = document.createElement("button");
+                    moveUp.type = "button";
+                    moveUp.className = "column-order-button";
+                    moveUp.textContent = "↑";
+                    moveUp.disabled = index === 0;
+                    moveUp.addEventListener("click", function () {
+                        moveColumn(index, -1);
+                    });
+
+                    const moveDown = document.createElement("button");
+                    moveDown.type = "button";
+                    moveDown.className = "column-order-button";
+                    moveDown.textContent = "↓";
+                    moveDown.disabled = index === state.columns.length - 1;
+                    moveDown.addEventListener("click", function () {
+                        moveColumn(index, 1);
+                    });
+
+                    row.appendChild(checkbox);
+                    row.appendChild(label);
+                    row.appendChild(moveUp);
+                    row.appendChild(moveDown);
+                    elements.columnsOptions.appendChild(row);
+                });
+            }
+
+            function moveColumn(index, direction) {
+                const targetIndex = index + direction;
+                if (targetIndex < 0 || targetIndex >= state.columns.length) {
+                    return;
+                }
+
+                const nextColumns = state.columns.slice();
+                const moved = nextColumns.splice(index, 1)[0];
+                nextColumns.splice(targetIndex, 0, moved);
+                state.columns = nextColumns;
+                persistColumns();
+                renderColumnPanel();
+
+                if (state.lastPayload) {
+                    renderFromPayload(state.lastPayload);
+                } else {
+                    renderHead();
+                    renderLoadingState();
+                }
+            }
+
+            function persistColumns() {
+                const serializable = state.columns.map(function (column) {
+                    return { key: column.key, visible: column.visible };
+                });
+                window.localStorage.setItem(storageKeyColumns, JSON.stringify(serializable));
+            }
+
+            function loadColumns() {
+                try {
+                    const stored = JSON.parse(window.localStorage.getItem(storageKeyColumns));
+                    if (!Array.isArray(stored)) {
+                        return defaultColumns.slice();
+                    }
+
+                    const baseByKey = {};
+                    defaultColumns.forEach(function (column) {
+                        baseByKey[column.key] = column;
+                    });
+
+                    const restoredColumns = stored.map(function (storedColumn) {
+                        const base = baseByKey[storedColumn.key];
+                        if (!base) {
+                            return null;
+                        }
+                        return Object.assign({}, base, {
+                            visible: storedColumn.key === "name" ? true : Boolean(storedColumn.visible)
+                        });
+                    }).filter(Boolean);
+
+                    const restoredKeys = {};
+                    restoredColumns.forEach(function (column) {
+                        restoredKeys[column.key] = true;
+                    });
+                    if (!restoredKeys.current_quantity) {
+                        const quantityColumn = Object.assign({}, baseByKey.current_quantity);
+                        const insertAfterIndex = restoredColumns.findIndex(function (column) {
+                            return column.key === "purchase_value";
+                        });
+                        if (insertAfterIndex >= 0) {
+                            restoredColumns.splice(insertAfterIndex + 1, 0, quantityColumn);
+                        } else {
+                            restoredColumns.push(quantityColumn);
+                        }
+                        restoredKeys.current_quantity = true;
+                    }
+                    defaultColumns.forEach(function (column) {
+                        if (!restoredKeys[column.key]) {
+                            restoredColumns.push(Object.assign({}, column));
+                        }
+                    });
+
+                    return restoredColumns;
+                } catch (error) {
+                    window.localStorage.removeItem(storageKeyColumns);
+                    return defaultColumns.slice();
+                }
+            }
+
+            function loadLayoutMode() {
+                const stored = window.localStorage.getItem(storageKeyLayoutMode);
+                return stored === "dense" ? "dense" : "standard";
+            }
+
+            function applyLayoutMode(mode) {
+                shell.dataset.mode = mode;
+            }
+
+            function renderMoveTarget() {
+                const label = state.moveTargetPath || "brak lokalizacji";
+                elements.moveTarget.textContent = label;
+                elements.moveTarget.title = label;
+            }
+
+            function getMoveSearchQuery() {
+                return (state.moveSearch || "").trim().toLocaleLowerCase();
+            }
+
+            function getMoveNodeLabel(nodeOrPath) {
+                if (!nodeOrPath) {
+                    return "";
+                }
+                const path = typeof nodeOrPath === "string" ? nodeOrPath.trim() : String(nodeOrPath.path || "").trim();
+                if (!path) {
+                    return "";
+                }
+                const parts = path.split(" / ");
+                return parts[parts.length - 1] || "";
+            }
+
+            function getMoveCurrentNode() {
+                if (!state.moveCurrentParentId) {
+                    return null;
+                }
+                return state.moveTreeById[String(state.moveCurrentParentId)] || null;
+            }
+
+            function buildMoveTree(locations) {
+                const byPath = {};
+                const byId = {};
+
+                locations.forEach(function (location) {
+                    const path = location.path.trim();
+                    const segments = path.split(" / ");
+                    const label = segments[segments.length - 1] || path;
+                    const parentPath = segments.length > 1 ? segments.slice(0, -1).join(" / ") : "";
+                    const node = {
+                        id: location.id,
+                        path: path,
+                        label: label,
+                        parentPath: parentPath,
+                        parentId: null,
+                        children: []
+                    };
+                    byPath[path] = node;
+                    byId[String(node.id)] = node;
+                });
+
+                Object.keys(byPath).forEach(function (path) {
+                    const node = byPath[path];
+                    if (node.parentPath && byPath[node.parentPath]) {
+                        node.parentId = byPath[node.parentPath].id;
+                        byPath[node.parentPath].children.push(node);
+                    }
+                });
+
+                Object.keys(byPath).forEach(function (path) {
+                    byPath[path].children.sort(function (left, right) {
+                        return left.label.localeCompare(right.label, "pl", { sensitivity: "base" }) || (left.id - right.id);
+                    });
+                });
+
+                const roots = Object.keys(byPath).map(function (path) {
+                    return byPath[path];
+                }).filter(function (node) {
+                    return !node.parentId;
+                }).sort(function (left, right) {
+                    return left.label.localeCompare(right.label, "pl", { sensitivity: "base" }) || (left.id - right.id);
+                });
+
+                state.moveTreeByPath = byPath;
+                state.moveTreeById = byId;
+                state.moveTreeRoots = roots;
+            }
+
+            function updateMoveCurrentItems() {
+                const currentNode = getMoveCurrentNode();
+                state.moveCurrentItems = currentNode ? currentNode.children.slice() : state.moveTreeRoots.slice();
+            }
+
+            function getMovePathIds(node) {
+                const ids = [];
+                let current = node;
+                while (current) {
+                    ids.push(current.id);
+                    current = current.parentId ? state.moveTreeById[String(current.parentId)] : null;
+                }
+                return ids.reverse();
+            }
+
+            function openMoveLevel(nodeId) {
+                const node = nodeId ? state.moveTreeById[String(nodeId)] : null;
+                if (!node) {
+                    state.moveCurrentParentId = null;
+                    state.moveCurrentPath = [];
+                    updateMoveCurrentItems();
+                    renderMovePicker();
+                    return;
+                }
+
+                state.moveCurrentParentId = node.id;
+                state.moveCurrentPath = getMovePathIds(node);
+                updateMoveCurrentItems();
+                renderMovePicker();
+            }
+
+            function navigateMoveUp() {
+                const currentNode = getMoveCurrentNode();
+                if (!currentNode || !currentNode.parentId) {
+                    openMoveLevel(null);
+                    return;
+                }
+                openMoveLevel(currentNode.parentId);
+            }
+
+            function getMoveSearchMatches() {
+                const query = getMoveSearchQuery();
+                if (!query) {
+                    return state.moveLocationOptions.slice();
+                }
+                return state.moveLocationOptions.filter(function (location) {
+                    return location.path.toLocaleLowerCase().indexOf(query) !== -1;
+                });
+            }
+
+            function renderMoveBreadcrumb() {
+                elements.moveBreadcrumb.innerHTML = "";
+
+                const searchQuery = getMoveSearchQuery();
+                if (searchQuery) {
+                    const current = document.createElement("span");
+                    current.className = "asset-move-breadcrumb-current";
+                    current.textContent = "Wyniki wyszukiwania";
+                    elements.moveBreadcrumb.appendChild(current);
+                    return;
+                }
+
+                if (!state.moveCurrentPath.length) {
+                    const current = document.createElement("span");
+                    current.className = "asset-move-breadcrumb-current";
+                    current.textContent = "Lokalizacje";
+                    elements.moveBreadcrumb.appendChild(current);
+                    return;
+                }
+
+                state.moveCurrentPath.forEach(function (nodeId, index) {
+                    const node = state.moveTreeById[String(nodeId)];
+                    if (!node) {
+                        return;
+                    }
+
+                    if (index > 0) {
+                        const separator = document.createElement("span");
+                        separator.className = "asset-move-breadcrumb-separator";
+                        separator.textContent = "/";
+                        elements.moveBreadcrumb.appendChild(separator);
+                    }
+
+                    if (index === state.moveCurrentPath.length - 1) {
+                        const current = document.createElement("span");
+                        current.className = "asset-move-breadcrumb-current";
+                        current.textContent = node.label;
+                        elements.moveBreadcrumb.appendChild(current);
+                        return;
+                    }
+
+                    const crumb = document.createElement("button");
+                    crumb.type = "button";
+                    crumb.className = "asset-move-breadcrumb-segment";
+                    crumb.dataset.moveBreadcrumbId = String(node.id);
+                    crumb.textContent = node.label;
+                    elements.moveBreadcrumb.appendChild(crumb);
+                });
+            }
+
+            function renderMoveFooter() {
+                const searchQuery = getMoveSearchQuery();
+                const currentNode = getMoveCurrentNode();
+
+                elements.moveBack.hidden = !currentNode || !currentNode.parentId || Boolean(searchQuery);
+                elements.moveSelectCurrent.disabled = !currentNode || Boolean(searchQuery);
+                elements.moveFooterMeta.textContent = searchQuery
+                    ? "Kliknięcie wyniku wyszukiwania od razu wybiera lokalizację."
+                    : currentNode
+                        ? currentNode.path
+                        : "Wybierz gałąź, aby przejść niżej lub zaznaczyć ją jako cel.";
+            }
+
+            function buildMoveOption(node, mode) {
+                const option = document.createElement("button");
+                option.type = "button";
+                option.className = "asset-move-option";
+                option.dataset.moveLocation = "1";
+                option.dataset.moveMode = mode;
+                option.dataset.moveLocationId = String(node.id);
+                option.dataset.moveLocationPath = node.path;
+                option.title = mode === "search" ? node.path : node.label;
+
+                const label = document.createElement("span");
+                label.className = "asset-move-option-label";
+                label.textContent = mode === "search" ? node.path : node.label;
+                option.appendChild(label);
+
+                const meta = document.createElement("span");
+                meta.className = node.children.length ? "asset-move-option-children" : "asset-move-option-meta";
+                meta.textContent = node.children.length
+                    ? "Dalej"
+                    : mode === "search"
+                        ? "Wybierz"
+                        : "Poziom końcowy";
+                option.appendChild(meta);
+
+                return option;
+            }
+
+            function renderMoveLevelList() {
+                elements.moveList.innerHTML = "";
+
+                if (!state.moveCurrentItems.length) {
+                    const empty = document.createElement("div");
+                    empty.className = "asset-move-empty";
+                    empty.textContent = state.moveCurrentParentId
+                        ? "Brak dalszych podlokalizacji."
+                        : "Brak lokalizacji.";
+                    elements.moveList.appendChild(empty);
+                    return;
+                }
+
+                state.moveCurrentItems.forEach(function (node) {
+                    elements.moveList.appendChild(buildMoveOption(node, "tree"));
+                });
+            }
+
+            function renderMoveSearchResults() {
+                const matches = getMoveSearchMatches();
+                elements.moveList.innerHTML = "";
+
+                if (!matches.length) {
+                    const empty = document.createElement("div");
+                    empty.className = "asset-move-empty";
+                    empty.textContent = state.moveOptionsLoaded
+                        ? "Brak pasujących lokalizacji."
+                        : "Brak lokalizacji.";
+                    elements.moveList.appendChild(empty);
+                    return;
+                }
+
+                matches.forEach(function (location) {
+                    const node = state.moveTreeById[String(location.id)];
+                    if (!node) {
+                        return;
+                    }
+                    elements.moveList.appendChild(buildMoveOption(node, "search"));
+                });
+            }
+
+            function renderMovePicker() {
+                renderMoveBreadcrumb();
+                renderMoveFooter();
+
+                if (state.moveOptionsLoading) {
+                    elements.moveList.innerHTML = "";
+                    const loading = document.createElement("div");
+                    loading.className = "asset-move-empty";
+                    loading.textContent = "Ładowanie lokalizacji...";
+                    elements.moveList.appendChild(loading);
+                    return;
+                }
+
+                if (state.moveOptionsError) {
+                    elements.moveList.innerHTML = "";
+                    const error = document.createElement("div");
+                    error.className = "asset-move-empty";
+                    error.textContent = state.moveOptionsError;
+                    elements.moveList.appendChild(error);
+                    return;
+                }
+
+                if (getMoveSearchQuery()) {
+                    renderMoveSearchResults();
+                    return;
+                }
+
+                renderMoveLevelList();
+            }
+
+            function loadMoveLocationOptions() {
+                if (state.moveOptionsLoaded || state.moveOptionsLoading) {
+                    return Promise.resolve();
+                }
+
+                state.moveOptionsLoading = true;
+                state.moveOptionsError = "";
+                renderMovePicker();
+
+                return fetch(locationOptionsApiUrl, {
+                    headers: {
+                        "Accept": "application/json",
+                    },
+                })
+                    .then(function (response) {
+                        if (!response.ok) {
+                            throw new Error("Nie udało się pobrać lokalizacji.");
+                        }
+                        return response.json();
+                    })
+                    .then(function (payload) {
+                        const locations = Array.isArray(payload.locations) ? payload.locations : [];
+                        state.moveLocationOptions = locations.filter(function (location) {
+                            return location
+                                && Number.isInteger(location.id)
+                                && location.id > 0
+                                && typeof location.path === "string"
+                                && location.path.trim();
+                        }).map(function (location) {
+                            return {
+                                id: location.id,
+                                path: location.path.trim(),
+                            };
+                        }).sort(function (left, right) {
+                            return left.path.localeCompare(right.path, "pl", { sensitivity: "base" }) || (left.id - right.id);
+                        });
+                        buildMoveTree(state.moveLocationOptions);
+                        state.moveOptionsLoaded = true;
+                        openMoveLevel(state.moveTargetId);
+                    })
+                    .catch(function () {
+                        state.moveOptionsError = "Nie udało się pobrać lokalizacji.";
+                    })
+                    .finally(function () {
+                        state.moveOptionsLoading = false;
+                        renderMovePicker();
+                    });
+            }
+
+            function openMovePopup() {
+                state.moveSearch = "";
+                elements.moveSearch.value = "";
+                openMoveLevel(state.moveTargetId);
+                elements.movePopup.hidden = false;
+                loadMoveLocationOptions().finally(function () {
+                    elements.moveSearch.focus();
+                });
+            }
+
+            function closeMovePopup() {
+                elements.movePopup.hidden = true;
+            }
+
+            function selectCurrentMoveLocation() {
+                const currentNode = getMoveCurrentNode();
+                if (!currentNode) {
+                    return;
+                }
+                selectMoveLocation(currentNode.id, currentNode.path);
+            }
+
+            function selectMoveLocation(id, path) {
+                state.moveTargetId = id ? Number(id) : null;
+                state.moveTargetPath = path || "";
+                renderMoveTarget();
+                closeMovePopup();
+            }
+
+            function getSelectedAssetIds() {
+                return getAssetSelectInputs().filter(function (input) {
+                    return input.checked;
+                })
+                    .map(function (input) {
+                        const rawId = input.dataset.assetId || "";
+                        const assetId = Number.parseInt(rawId, 10);
+                        return Number.isInteger(assetId) && assetId > 0 ? assetId : null;
+                    })
+                    .filter(Boolean);
+            }
+
+            function getAssetSelectInputs() {
+                return Array.from(elements.tableBody.querySelectorAll('[data-role="asset-select"]'));
+            }
+
+            function getAssetSelectAllInput() {
+                return elements.tableHead.querySelector('[data-role="asset-select-all"]');
+            }
+
+            function syncSelectAllControl() {
+                const selectAll = getAssetSelectAllInput();
+                if (!selectAll) {
+                    return;
+                }
+                const checkboxes = getAssetSelectInputs();
+                const checkedCount = checkboxes.filter(function (input) {
+                    return input.checked;
+                }).length;
+                selectAll.disabled = checkboxes.length === 0;
+                selectAll.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+                selectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+            }
+
+            function clearSelectedAssets() {
+                getAssetSelectInputs().forEach(function (input) {
+                    input.checked = false;
+                });
+                syncSelectAllControl();
+            }
+
+            function getCsrfToken() {
+                const cookie = document.cookie
+                    .split(";")
+                    .map(function (part) {
+                        return part.trim();
+                    })
+                    .find(function (part) {
+                        return part.indexOf("csrftoken=") === 0;
+                    });
+                return cookie ? decodeURIComponent(cookie.slice("csrftoken=".length)) : "";
+            }
+
+            function submitBulkMove(assetIds) {
+                state.moveSubmitting = true;
+                syncToolbarControls();
+
+                fetch(bulkMoveApiUrl, {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCsrfToken(),
+                    },
+                    body: JSON.stringify({
+                        asset_ids: assetIds,
+                        target_location_id: state.moveTargetId,
+                    }),
+                })
+                    .then(function (response) {
+                        return response.json().catch(function () {
+                            return {};
+                        }).then(function (payload) {
+                            return { ok: response.ok, payload: payload };
+                        });
+                    })
+                    .then(function (result) {
+                        if (!result.ok || !result.payload.success) {
+                            throw new Error(result.payload.error || "Nie udało się przenieść środków.");
+                        }
+                        clearSelectedAssets();
+                        if (result.payload.queued) { showListNotice(result.payload.message); }
+                        fetchAndRender();
+                    })
+                    .catch(function (error) {
+                        window.alert(error.message || "Nie udało się przenieść środków.");
+                    })
+                    .finally(function () {
+                        state.moveSubmitting = false;
+                        syncToolbarControls();
+                    });
+            }
+
+            function showListNotice(message) {
+                if (!elements.listNotice) {
+                    return;
+                }
+                elements.listNotice.textContent = message || "";
+                elements.listNotice.hidden = !message;
+            }
+
+            let withdrawalMetadata = null;
+            function submitBulkWithdraw(assetIds) {
+                if (!withdrawalMetadata) {
+                    const dialog = document.getElementById("withdrawal-dialog");
+                    const form = dialog.querySelector("form");
+                    form.reset();
+                    form.elements.notes.setCustomValidity("");
+                    form.elements.action_date.value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+                    form.onsubmit = function(event) {
+                        event.preventDefault();
+                        if (form.elements.method.value === "other" && !form.elements.notes.value.trim()) { form.elements.notes.setCustomValidity("Podaj adnotację."); form.reportValidity(); return; }
+                        withdrawalMetadata = Object.fromEntries(new FormData(form));
+                        withdrawalMetadata.request_id = crypto.randomUUID();
+                        dialog.close();
+                        submitBulkWithdraw(assetIds);
+                    };
+                    form.elements.notes.oninput = function() { this.setCustomValidity(""); };
+                    dialog.showModal();
+                    return;
+                }
+                const metadata = withdrawalMetadata;
+                withdrawalMetadata = null;
+                state.withdrawSubmitting = true;
+                syncToolbarControls();
+
+                fetch(bulkWithdrawApiUrl, {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCsrfToken(),
+                    },
+                    body: JSON.stringify({
+                        asset_ids: assetIds, ...metadata,
+                    }),
+                })
+                    .then(function (response) {
+                        return response.json().catch(function () {
+                            return {};
+                        }).then(function (payload) {
+                            return { ok: response.ok, payload: payload };
+                        });
+                    })
+                    .then(function (result) {
+                        if (!result.ok || !result.payload.success) {
+                            throw new Error(result.payload.error || "Nie udało się wycofać środków.");
+                        }
+                        clearSelectedAssets();
+                        showListNotice(result.payload.message || "Wycofano zaznaczone środki do Archiwum.");
+                        fetchAndRender();
+                    })
+                    .catch(function (error) {
+                        window.alert(error.message || "Nie udało się wycofać środków.");
+                    })
+                    .finally(function () {
+                        state.withdrawSubmitting = false;
+                        syncToolbarControls();
+                    });
+            }
+
+            function submitLtGenerate(assetIds, dateOfAction) {
+                state.ltSubmitting = true;
+                syncToolbarControls();
+
+                const body = new URLSearchParams();
+                body.append("ids", assetIds.join(","));
+                body.append("date_of_action", dateOfAction);
+                body.append("format", "json");
+
+                fetch(ltGenerateUrl, {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "X-CSRFToken": getCsrfToken(),
+                    },
+                    body: body.toString(),
+                })
+                    .then(function (response) {
+                        return response.json().catch(function () {
+                            return {};
+                        }).then(function (payload) {
+                            return { ok: response.ok, payload: payload };
+                        });
+                    })
+                    .then(function (result) {
+                        if (!result.ok || !result.payload.ok) {
+                            throw new Error(result.payload.error || "Nie udało się wygenerować dokumentu LT.");
+                        }
+                        showListNotice(result.payload.message || "Dokument LT został wygenerowany.");
+                        if (result.payload.pdf_url) {
+                            window.open(result.payload.pdf_url, "_blank");
+                        }
+                    })
+                    .catch(function (error) {
+                        window.alert(error.message || "Nie udało się wygenerować dokumentu LT.");
+                    })
+                    .finally(function () {
+                        state.ltSubmitting = false;
+                        syncToolbarControls();
+                    });
+            }
+
+            function arrangeSearchAndFiltersLayout() {
+                const searchField = shell.querySelector('[data-role="search-field"]');
+                const filtersSection = elements.filtersSection;
+                if (!searchField || !filtersSection) return;
+                const bar = document.createElement('div');
+                bar.className = 'asset-query-bar';
+                bar.setAttribute('role', 'search');
+                bar.setAttribute('aria-label', 'Wyszukiwanie i filtry');
+                const title = document.createElement('strong');
+                title.className = 'asset-query-title';
+                title.textContent = 'Wyszukiwanie i filtry';
+                filtersSection.parentElement.insertBefore(bar, filtersSection);
+                const label = searchField.querySelector('label');
+                if (label) label.className = 'visually-hidden';
+                searchField.className = 'asset-list-field';
+                bar.appendChild(title);
+                bar.appendChild(searchField);
+                bar.appendChild(elements.filterCount);
+                bar.appendChild(filtersSection.querySelector('.asset-list-filters-actions'));
+                filtersSection.classList.add('asset-filter-conditions');
+            }
+
+            function syncControls() {
+                if (elements.searchInput.value !== state.search) {
+                    elements.searchInput.value = state.search;
+                }
+                if (elements.statusFilter.value !== state.status) {
+                    elements.statusFilter.value = state.status;
+                }
+                if (elements.locationFilter.value !== state.location) {
+                    elements.locationFilter.value = state.location;
+                }
+                syncManagementToolbar();
+                syncToolbarControls();
+            }
+
+            function syncManagementToolbar() {
+                if (isArchiveMode) {
+                    elements.managementToolbar.hidden = true;
+                    elements.managementAddButton.hidden = true;
+                    elements.createSetButton.hidden = true;
+                    elements.managementDeleteButton.hidden = true;
+                    elements.moveTrigger.hidden = true;
+                    elements.moveTarget.hidden = true;
+                    elements.printLabelsButton.hidden = true;
+                    closeMovePopup();
+                    return;
+                }
+                elements.managementToolbar.hidden = false;
+                elements.managementAddButton.hidden = false;
+                elements.createSetButton.hidden = false;
+                elements.managementDeleteButton.hidden = !enabledFeatures.assetWithdraw;
+                elements.moveTrigger.hidden = false;
+                elements.moveTarget.hidden = false;
+                elements.printLabelsButton.hidden = !enabledFeatures.assetLabels;
+                elements.ltButton.hidden = !enabledFeatures.assetLtDocuments;
+                elements.ltDateGroup.hidden = !enabledFeatures.assetLtDocuments;
+            }
+
+            function syncToolbarControls() {
+                elements.columnsTrigger.hidden = false;
+                elements.columnsToggle.textContent = "Kolumny";
+                elements.columnsToggle.className = "ui-btn ui-btn--secondary";
+                elements.columnsToggle.disabled = false;
+
+                elements.managementDeleteButton.textContent = "Wycofaj";
+                elements.managementDeleteButton.className = "ui-btn ui-btn--danger";
+                elements.managementDeleteButton.disabled = !enabledFeatures.assetWithdraw || state.withdrawSubmitting || getSelectedAssetIds().length < 1;
+                elements.printLabelsButton.disabled = !enabledFeatures.assetLabels || getSelectedAssetIds().length < 1;
+                elements.ltButton.disabled = !enabledFeatures.assetLtDocuments || state.ltSubmitting || getSelectedAssetIds().length < 1;
+                if (state.ltSubmitting) {
+                    elements.ltButton.textContent = "Generuję...";
+                } else {
+                    elements.ltButton.textContent = "Generuj LT";
+                }
+
+                elements.managementAddButton.textContent = "Dodaj środek";
+                elements.managementAddButton.className = "ui-btn ui-btn--success";
+                elements.managementAddButton.disabled = false;
+                const setIds = getSelectedAssetIds();
+                const selectedSetRow = setIds.length === 1 ? elements.tableBody.querySelector('[data-asset-id="' + setIds[0] + '"]') : null;
+                const selectedQuantity = selectedSetRow ? Number(selectedSetRow.closest('tr').dataset.quantity) : 0;
+                elements.createSetButton.textContent = selectedQuantity > 1 ? 'Utwórz grupę' : 'Utwórz zestaw';
+                elements.createSetButton.disabled = isArchiveMode || !selectedSetRow || !!selectedSetRow.closest('tr').dataset.collectionKind || state.preparedSets.has(String(setIds[0]));
+                elements.createSetButton.title = selectedQuantity > 1 ? 'Rozbij zaznaczoną pozycję na pojedyncze środki w grupie' : 'Zaznacz jeden samodzielny środek nadrzędny';
+                elements.moveTrigger.className = "ui-btn ui-btn--secondary";
+                elements.moveTrigger.disabled = state.moveSubmitting;
+                renderMoveTarget();
+            }
+
+            function handleEditRecordAction() {
+            }
+
+            function handleDeleteRecordAction() {
+                if (isArchiveMode || state.withdrawSubmitting) {
+                    return;
+                }
+                const selectedAssetIds = getSelectedAssetIds();
+                if (!selectedAssetIds.length) {
+                    syncToolbarControls();
+                    return;
+                }
+                submitBulkWithdraw(selectedAssetIds);
+            }
+
+            function handleAddRecordAction() {
+                if (isArchiveMode) {
+                    return;
+                }
+                window.location.assign(createUrl);
+            }
+
+            function triggerToolbarAction(button) {
+                if (!button || button.hidden || button.disabled) {
+                    return;
+                }
+                button.click();
+            }
+
+            function buildApiUrl() {
+                const target = new URL(apiUrl, window.location.origin);
+                const params = new URLSearchParams(target.search);
+                params.set("hierarchy", "1");
+                if (shell.dataset.branchId) params.set("branch", shell.dataset.branchId);
+                params.set("page", String(state.page));
+                params.set("page_size", String(state.pageSize));
+                params.set("search", state.search);
+                params.set("status", state.status);
+                params.set("location", state.location);
+                params.set("ordering", state.ordering);
+                const serializedFilters = filterHelpers.serializeConditions(filterState, state.filters);
+                serializedFilters.forEach(function (value, key) {
+                    params.set(key, value);
+                });
+                return target.pathname + "?" + params.toString();
+            }
+
+            function buildExportUrl() {
+                const target = new URL(exportUrl, window.location.origin);
+                const params = new URLSearchParams(target.search);
+                const apiParams = new URLSearchParams(new URL(buildApiUrl(), window.location.origin).search);
+                apiParams.forEach(function (value, key) {
+                    params.set(key, value);
+                });
+                params.delete("page");
+                params.delete("page_size");
+                params.set("columns", getExportColumnKeys().join(","));
+                return target.pathname + "?" + params.toString();
+            }
+
+            function getExportColumnKeys() {
+                const blockedColumns = new Set(["select", "terminal", "odczyt", "reczne", "ilosc_faktyczna"]);
+                return getVisibleColumns().map(function (column) {
+                    return column.key;
+                }).filter(function (key) {
+                    return !blockedColumns.has(key);
+                });
+            }
+
+            function buildDetailUrl(id) {
+                const url = detailTemplate.replace(/0\/$/, String(id) + "/");
+                if (!shell.dataset.branchId) return url;
+                const params = new URLSearchParams({branch: shell.dataset.branchId, next: window.location.pathname + window.location.search});
+                return url + "?" + params.toString();
+            }
+
+            function buildSortIndicator(columnKey) {
+                const indicator = document.createElement("span");
+                indicator.className = "sort-indicator";
+                indicator.textContent = getSortIndicator(columnKey);
+                return indicator;
+            }
+
+            function formatCurrency(rawValue, fallbackDisplay) {
+                if (rawValue === null || rawValue === undefined || rawValue === "") {
+                    return fallbackDisplay || "-";
+                }
+
+                const amount = Number.parseFloat(String(rawValue).replace(",", "."));
+                if (Number.isNaN(amount)) {
+                    return fallbackDisplay || "-";
+                }
+
+                return new Intl.NumberFormat("pl-PL", {
+                    style: "currency",
+                    currency: "PLN",
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(amount);
+            }
+
+            function formatDate(rawValue) {
+                if (!rawValue) {
+                    return "-";
+                }
+
+                if (String(rawValue).indexOf("T") !== -1) {
+                    return rawValue.length >= 16 ? rawValue.slice(0, 16).replace("T", " ") : rawValue;
+                }
+
+                return rawValue;
+            }
+
+            function getCellDisplayValue(columnKey, row) {
+                if (columnKey === "purchase_value") {
+                    return formatCurrency(row.purchase_value, row.purchase_value_display);
+                }
+
+                if (dateColumns.has(columnKey)) {
+                    return formatDate(row[columnKey]);
+                }
+
+                if (displayColumns[columnKey]) {
+                    if (columnKey === "asset_type") {
+                        return row[displayColumns[columnKey]] || "";
+                    }
+                    return row[displayColumns[columnKey]] || "-";
+                }
+
+                const value = row[columnKey];
+                return value === null || value === undefined || value === "" ? "-" : value;
+            }
+
+            function getSortIndicator(columnKey) {
+                const alias = getOrderingAlias(columnKey);
+                if (state.ordering === alias) {
+                    return "↑";
+                }
+                if (state.ordering === "-" + alias) {
+                    return "↓";
+                }
+                return "·";
+            }
+
+            function getNextOrdering(columnKey) {
+                const alias = getOrderingAlias(columnKey);
+                if (state.ordering === alias) {
+                    return "-" + alias;
+                }
+                return alias;
+            }
+
+            function getOrderingAlias(columnKey) {
+                return columnKey;
+            }
+
+            function updateSortLabel() {
+                const current = state.ordering.replace(/^-/, "");
+                const direction = state.ordering.startsWith("-") ? "↓" : "↑";
+                elements.activeSort.textContent = "Sortowanie: " + (labelByKey[current] || current) + " " + direction;
+            }
+
+            function getVisibleColumns() {
+                return state.columns.filter(function (column) {
+                    return column.visible;
+                });
+            }
+
+
+            function buildColumnClassName(column, visibleIndex, visibleColumns) {
+                const classNames = [];
+                if (column.className) {
+                    classNames.push(column.className);
+                }
+                if (column.sticky) {
+                    classNames.push("sticky-cell");
+                }
+                if (isLastVisibleStickyColumn(column, visibleIndex, visibleColumns)) {
+                    classNames.push("sticky-shadow");
+                }
+                return classNames.join(" ");
+            }
+
+            function isLastVisibleStickyColumn(column, visibleIndex, visibleColumns) {
+                if (!column.sticky) {
+                    return false;
+                }
+                for (let index = visibleIndex + 1; index < visibleColumns.length; index += 1) {
+                    if (visibleColumns[index].sticky) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            function updateStickyOffsets() {
+                const visibleStickyColumns = getVisibleColumns().filter(function (column) {
+                    return column.sticky;
+                });
+
+                let offset = 0;
+                visibleStickyColumns.forEach(function (column) {
+                    const cells = shell.querySelectorAll('[data-column-key="' + column.key + '"]');
+                    let width = 0;
+
+                    cells.forEach(function (cell) {
+                        cell.style.left = offset + "px";
+                        width = Math.max(width, Math.ceil(cell.getBoundingClientRect().width));
+                    });
+
+                    offset += width;
+                });
+            }
+
+            function syncStickyScrollbar() {
+                const table = elements.tableWrap.querySelector(".asset-table");
+                if (!table) {
+                    elements.stickyScrollbar.hidden = true;
+                    return;
+                }
+
+                const hasHorizontalOverflow = table.scrollWidth > elements.tableWrap.clientWidth + 1;
+                elements.stickyScrollbar.hidden = !hasHorizontalOverflow;
+
+                if (!hasHorizontalOverflow) {
+                    elements.stickyScrollbarTrack.scrollLeft = 0;
+                    return;
+                }
+
+                elements.stickyScrollbarSpacer.style.width = table.scrollWidth + "px";
+                elements.stickyScrollbarTrack.scrollLeft = elements.tableWrap.scrollLeft;
+            }
+
+            function syncStickyScrollbarPosition(source) {
+                if (source === "table") {
+                    if (elements.stickyScrollbar.hidden) {
+                        return;
+                    }
+                    if (elements.stickyScrollbarTrack.scrollLeft !== elements.tableWrap.scrollLeft) {
+                        elements.stickyScrollbarTrack.scrollLeft = elements.tableWrap.scrollLeft;
+                    }
+                    return;
+                }
+
+                if (elements.tableWrap.scrollLeft !== elements.stickyScrollbarTrack.scrollLeft) {
+                    elements.tableWrap.scrollLeft = elements.stickyScrollbarTrack.scrollLeft;
+                }
+            }
+
+            function closeColumnsPanel() {
+                toggleColumnsPanel(false);
+            }
+
+            function toggleColumnsPanel(forceOpen) {
+                const shouldOpen = typeof forceOpen === "boolean"
+                    ? forceOpen
+                    : elements.columnsPanel.hidden;
+
+                elements.columnsPanel.hidden = !shouldOpen;
+                elements.columnsToggle.setAttribute("aria-expanded", String(shouldOpen));
+                elements.columnsTrigger.classList.toggle("is-open", shouldOpen);
+
+                if (shouldOpen) {
+                    positionColumnsPanel();
+                } else {
+                    resetColumnsPanelPosition();
+                }
+            }
+
+            function positionColumnsPanel() {
+                resetColumnsPanelPosition();
+
+                const gap = 8;
+                const containerRect = elements.columnsContainer.getBoundingClientRect();
+                const availableBelow = window.innerHeight - containerRect.bottom - gap;
+                const availableAbove = containerRect.top - gap;
+                const panelHeight = elements.columnsPanel.offsetHeight;
+                const openAbove = panelHeight > availableBelow && availableAbove > availableBelow;
+                const maxHeight = Math.max((openAbove ? availableAbove : availableBelow) - gap, 180);
+
+                if (openAbove) {
+                    elements.columnsPanel.style.top = "auto";
+                    elements.columnsPanel.style.bottom = "calc(100% + 8px)";
+                } else {
+                    elements.columnsPanel.style.top = "calc(100% + 8px)";
+                    elements.columnsPanel.style.bottom = "auto";
+                }
+
+                elements.columnsPanel.style.maxHeight = maxHeight + "px";
+            }
+
+            function resetColumnsPanelPosition() {
+                elements.columnsPanel.style.top = "";
+                elements.columnsPanel.style.bottom = "";
+                elements.columnsPanel.style.maxHeight = "";
+            }
+        })();
+    </script>
+
+<style>
+    #withdrawal-dialog { width:560px; max-width:calc(100vw - 32px); box-sizing:border-box; border:1px solid #d8dee8; border-radius:12px; padding:24px; color:#172033; box-shadow:0 20px 60px #14213d26; }
+    #withdrawal-dialog::backdrop { background:#14213d55; }
+    #withdrawal-dialog h2 { margin:0 0 8px; font-size:1.25rem; }
+    #withdrawal-dialog .withdrawal-dialog-hint { margin:0 0 20px; color:#667085; font-size:.9rem; }
+    .withdrawal-dialog-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .withdrawal-dialog-grid label { display:block; min-width:0; color:#475467; font-size:.86rem; font-weight:600; }
+    .withdrawal-dialog-grid input, .withdrawal-dialog-grid select, .withdrawal-dialog-grid textarea { display:block; width:100%; min-width:0; height:42px; min-height:42px; box-sizing:border-box; margin-top:6px; padding:9px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; color:#172033; font:inherit; font-weight:400; }
+    .withdrawal-dialog-grid textarea { resize:vertical; max-height:160px; }
+    .withdrawal-dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:22px; }
+    @media(max-width:560px) { #withdrawal-dialog { padding:18px; } .withdrawal-dialog-grid { grid-template-columns:minmax(0,1fr); gap:12px; } }
+</style>
+<dialog id="withdrawal-dialog">
+    <form><h2>Wycofaj z ewidencji</h2><p class="withdrawal-dialog-hint">Wspólne dane dla zaznaczonych środków.</p>
+    <div class="withdrawal-dialog-grid">
+        <label>Sposób <select name="method" required><option value="">Wybierz</option><option value="sale">Sprzedaż</option><option value="transfer">Przekazanie</option><option value="liquidation">Likwidacja</option><option value="other">Inny</option></select></label>
+        <label>Data wycofania <input type="date" name="action_date" required></label>
+        <label>Nr dokumentu <input name="document_number" maxlength="120"></label>
+        <label>Adnotacja <textarea name="notes" maxlength="2000"></textarea></label>
+    </div>
+    <div class="withdrawal-dialog-actions"><button class="ui-btn ui-btn--secondary" type="button" onclick="this.closest('dialog').close()">Anuluj</button><button class="ui-btn ui-btn--danger" type="submit">Wycofaj zaznaczone</button></div>
+    </form>
+</dialog>
+{% endblock %}

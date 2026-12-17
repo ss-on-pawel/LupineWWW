@@ -1,0 +1,2 @@
+<span class="branch-pill branch-pill--{{ session.process_variant }}">{{ session.process_label }}</span>
+{% if session.status == 'closed' %}<span class="inventory-status-note">{% if session.applied_to_assets_at %}{{ session.applied_to_assets_at|date:'d.m.Y H:i' }}{% else %}Wyniki jeszcze nienaniesione{% endif %}</span>{% endif %}

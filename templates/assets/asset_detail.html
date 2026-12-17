@@ -1,0 +1,965 @@
+{% extends "base.html" %}
+
+{% block title %}Karta środka{% endblock %}
+
+{% block extra_head %}
+    <style>
+        .asset-shell {
+            --asset-line: 1px solid #d8dee6;
+            --asset-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            padding: 32px;
+            background:
+                linear-gradient(rgba(15, 23, 42, 0.032) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.032) 1px, transparent 1px),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.985) 0%, rgba(248, 250, 252, 0.985) 100%);
+            background-size: 28px 28px, 28px 28px, auto;
+            border: var(--asset-line);
+            border-radius: var(--asset-radius);
+        }
+        .asset-shell::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(15, 76, 129, 0.025) 0%, transparent 40%);
+            pointer-events: none;
+        }
+        .asset-shell > * {
+            position: relative;
+            z-index: 1;
+        }
+        .asset-system-header {
+            padding-bottom: 28px;
+            border-bottom: var(--asset-line);
+        }
+        .asset-kicker,
+        .detail-label,
+        .section-label {
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 0.72rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #66758a;
+        }
+        .asset-kicker {
+            display: inline-block;
+            margin-bottom: 14px;
+        }
+        .asset-title {
+            margin: 0;
+            font-family: "Inter", "Segoe UI", Arial, sans-serif;
+            font-size: clamp(1.4rem, 2.2vw, 2.2rem);
+            line-height: 1.08;
+            font-weight: 760;
+            letter-spacing: -0.025em;
+            color: #0f1720;
+        }
+        .asset-subtitle {
+            margin: 14px 0 0;
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 0.96rem;
+            letter-spacing: 0.05em;
+            color: #425466;
+        }
+        .asset-meta-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            max-width: 100%;
+            min-height: 34px;
+            padding: 0 12px;
+            border: var(--asset-line);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.8);
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 0.77rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #314154;
+            overflow-wrap: anywhere;
+        }
+        .meta-pill-runtime {
+            border-color: rgba(14, 116, 144, 0.26);
+            background: rgba(240, 249, 255, 0.78);
+            color: #155e75;
+        }
+        .meta-pill-alert {
+            border-color: rgba(180, 89, 9, 0.28);
+            background: rgba(255, 247, 224, 0.85);
+            color: #92400e;
+        }
+        .asset-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 7px 0;
+            border-bottom: var(--asset-line);
+        }
+        .asset-withdraw-form {
+            display: flex;
+            gap: 0;
+            align-items: center;
+            flex-wrap: nowrap;
+            border: 1px solid rgba(185, 28, 28, 0.24);
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.68);
+            overflow: hidden;
+        }
+        .asset-withdraw-form select, .asset-withdraw-form input, .asset-withdraw-form textarea {
+            flex: 0 0 180px;
+            box-sizing: border-box;
+            min-height: 40px;
+            width: 180px;
+            max-width: none;
+            padding: 0 34px 0 12px;
+            border: 0;
+            border-right: 1px solid #cbd5e1;
+            border-radius: 8px 0 0 8px;
+            background:
+                linear-gradient(45deg, transparent 50%, #66758a 50%),
+                linear-gradient(135deg, #66758a 50%, transparent 50%),
+                linear-gradient(180deg, rgba(248, 250, 252, 0.96), rgba(241, 245, 249, 0.96));
+            background-position:
+                calc(100% - 18px) 16px,
+                calc(100% - 13px) 16px,
+                0 0;
+            background-size: 5px 5px, 5px 5px, auto;
+            background-repeat: no-repeat;
+            color: #111927;
+            font: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            appearance: none;
+        }
+        .asset-withdraw-form select:focus {
+            outline: 2px solid rgba(15, 76, 129, 0.22);
+            outline-offset: 2px;
+            border-color: #8aa3bd;
+        }
+        .asset-withdraw-form label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 40px;
+            padding: 0 12px;
+            border-right: 1px solid #cbd5e1;
+            background: rgba(248, 250, 252, 0.82);
+            color: #475467;
+            font-size: 0.86rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .asset-withdraw-form input[type="number"] {
+            width: 84px;
+            min-height: 40px;
+            padding: 0 9px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            color: #111927;
+            font: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        .asset-withdraw-form .ui-btn {
+            align-self: stretch;
+            border-radius: 0 8px 8px 0;
+            margin: 0;
+        }
+        .asset-archive-notice {
+            margin-top: 20px;
+            padding: 14px 16px;
+            border: 1px solid #f3c86b;
+            border-radius: 8px;
+            background: #fff7e0;
+            color: #6b4e00;
+            font-weight: 700;
+        }
+        .asset-sections {
+            margin-top: 28px;
+        }
+        .detail-section {
+            border-top: var(--asset-line);
+        }
+        .detail-section:last-child {
+            border-bottom: var(--asset-line);
+        }
+        .section-head-static,
+        .section-toggle {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 20px 0;
+            border: 0;
+            background: transparent;
+            text-align: left;
+            color: #101828;
+        }
+        .section-toggle {
+            cursor: pointer;
+            font: inherit;
+            transition: color 0.15s ease;
+        }
+        .section-toggle:hover {
+            color: #0f4c81;
+        }
+        .section-toggle:hover .section-title-text,
+        .section-toggle:hover .section-icon {
+            color: #0f4c81;
+        }
+        .section-icon {
+            width: 18px;
+            flex: 0 0 18px;
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 0.9rem;
+            color: #425466;
+            transition: color 0.15s ease;
+        }
+        .section-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+        .section-title-text {
+            font-family: "Inter", "Segoe UI", Arial, sans-serif;
+            font-size: 1.16rem;
+            line-height: 1.2;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            transition: color 0.15s ease;
+        }
+        .section-body {
+            padding: 0 0 24px;
+        }
+        .section-body.is-hidden {
+            display: none;
+        }
+        .section-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 0;
+            border-top: var(--asset-line);
+            border-left: var(--asset-line);
+            background: rgba(255, 255, 255, 0.72);
+        }
+        .detail-item {
+            min-height: 92px;
+            padding: 18px 20px 20px;
+            border-right: var(--asset-line);
+            border-bottom: var(--asset-line);
+        }
+        .detail-item-wide {
+            grid-column: 1 / -1;
+        }
+        .detail-value {
+            margin-top: 12px;
+            font-family: "Inter", "Segoe UI", Arial, sans-serif;
+            font-size: 1rem;
+            line-height: 1.5;
+            font-weight: 600;
+            color: #111927;
+        }
+        .detail-value.is-mono {
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 0.92rem;
+            letter-spacing: 0.02em;
+        }
+        .asset-history-table-wrap {
+            overflow-x: auto;
+            border: var(--asset-line);
+            background: rgba(255, 255, 255, 0.72);
+        }
+        .asset-history-table {
+            width: 100%;
+            min-width: 760px;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+        .asset-history-table th,
+        .asset-history-table td {
+            padding: 12px 14px;
+            border-bottom: var(--asset-line);
+            text-align: left;
+            vertical-align: top;
+        }
+        .asset-history-table thead th {
+            background: rgba(248, 250, 252, 0.95);
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #66758a;
+        }
+        .asset-history-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+        .asset-history-date,
+        .asset-history-value {
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+        }
+        .asset-history-empty {
+            margin: 0;
+            padding: 18px 0 24px;
+            color: #425466;
+            font-weight: 600;
+        }
+        @media (max-width: 720px) {
+            .asset-shell {
+                padding: 22px;
+            }
+            .asset-actions {
+                flex-wrap: wrap;
+            }
+        }
+        @media (max-width: 640px) {
+            .asset-actions .ui-btn {
+                flex: 1 1 auto;
+            }
+            .asset-withdraw-form {
+                flex: 1 1 100%;
+            }
+            .asset-withdraw-form select, .asset-withdraw-form input, .asset-withdraw-form textarea {
+                flex: 1 1 150px;
+                max-width: none;
+            }
+            .section-grid {
+                grid-template-columns: 1fr;
+            }
+            .detail-item {
+                min-height: auto;
+            }
+            .detail-item-wide {
+                grid-column: auto;
+            }
+        }
+        .attach-upload-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 14px 0 4px;
+        }
+        .attach-title-input {
+            flex: 1 1 200px;
+            min-height: 38px;
+            padding: 0 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font: inherit;
+            font-size: 0.9rem;
+            color: #111927;
+            background: rgba(255,255,255,0.9);
+        }
+        .attach-title-input:focus {
+            outline: 2px solid rgba(15, 76, 129, 0.22);
+            outline-offset: 2px;
+        }
+        .attach-file-input {
+            flex: 1 1 180px;
+            font-size: 0.88rem;
+            color: #425466;
+        }
+        .attach-actions-cell {
+            white-space: nowrap;
+        }
+        .asset-attachments-table td {
+            vertical-align: middle;
+        }
+        .depreciation-block {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: var(--asset-line);
+        }
+        .depreciation-header {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-height: 40px;
+        }
+        .depreciation-block .section-grid {
+            border-top: 0;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 24px;
+            padding: 0 10px;
+            border-radius: 999px;
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .badge-active {
+            border: 1px solid rgba(21, 128, 61, 0.22);
+            background: rgba(21, 128, 61, 0.08);
+            color: #166534;
+        }
+        .asset-withdraw-form {
+            display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+            width:100%; box-sizing:border-box; gap:14px 16px; padding:16px;
+            align-items:end; overflow:visible;
+        }
+        .asset-withdraw-field { min-width:0; }
+        .asset-withdraw-field--notes { grid-column:1 / 4; }
+        .asset-withdraw-form label {
+            display:block; border:0; padding:0; min-height:0; margin:0 0 6px;
+            white-space:normal; background:none; line-height:1.4;
+        }
+        .asset-withdraw-form input:not([type="hidden"]),
+        .asset-withdraw-form select, .asset-withdraw-form textarea {
+            display:block; width:100%; max-width:100%; min-width:0; height:42px;
+            min-height:42px; box-sizing:border-box; padding:9px 10px;
+            border:1px solid #cbd5e1; border-radius:6px; background:#fff;
+            appearance:auto; font:inherit; font-size:.9rem; font-weight:400;
+        }
+        .asset-withdraw-form textarea { resize:vertical; max-height:160px; }
+        .asset-withdraw-form .ui-btn {
+            grid-column:4; align-self:end; width:100%; min-height:42px;
+            margin:0; border-radius:6px; justify-content:center;
+        }
+        @media (max-width:1000px) {
+            .asset-withdraw-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .asset-withdraw-field--notes { grid-column:auto; }
+            .asset-withdraw-form .ui-btn { grid-column:auto; }
+        }
+        @media (max-width:560px) {
+            .asset-withdraw-form { grid-template-columns:minmax(0,1fr); gap:12px; padding:14px; }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <section class="asset-shell">
+        <div class="asset-system-header app-page-header">
+            <div>
+                <h1 class="app-page-title asset-title">Karta środka — {{ asset.name }}</h1>
+                <p class="asset-subtitle">{{ asset.inventory_number }}</p>
+                <div class="asset-meta-row">
+                    <span class="meta-pill">STATUS / {{ asset.get_status_display }}</span>
+                    {% if is_in_active_inventory %}
+                        <span class="meta-pill meta-pill-runtime">PROCES / {{ runtime_status_display }}</span>
+                    {% endif %}
+                    {% if features.service_alerts and service_alerts %}
+                        <span class="meta-pill meta-pill-alert">ALERT / {{ service_alerts.0.reason|truncatechars:40 }}</span>
+                    {% endif %}
+                    <span class="meta-pill">RODZAJ / {{ asset_type_display }}</span>
+                    <span class="meta-pill">LOKALIZACJA / {{ asset.location|default:"-" }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="asset-actions">
+            {% if features.asset_ot_documents and not collection_info.is_set_component %}
+                <a class="ui-btn ui-btn--secondary" href="{% url 'assets:ot-generate' asset.id %}">Dokument OT</a>
+            {% endif %}
+            {% if features.asset_ot_documents and collection_info.is_set_component and collection_info.parent %}<a class="ui-btn ui-btn--secondary" href="{% url 'assets:ot-generate' collection_info.parent.asset_id %}">Dokument OT zestawu</a>{% endif %}
+            <a class="ui-btn ui-btn--secondary" href="{% url 'assets:update' asset.id %}">Edytuj</a>
+            {% if branch_return_url %}<a class="ui-btn ui-btn--secondary" href="{{ branch_return_url }}">Wróć do ewidencji filii</a>{% else %}<a class="ui-btn ui-btn--secondary" href="{% url 'assets:list' %}">Wróć do ewidencji</a>{% endif %}
+        </div>
+        {% if features.asset_archive and not asset.is_active %}
+            <div class="asset-archive-notice">Środek znajduje się w Archiwum</div>
+        {% endif %}
+
+        <div class="asset-sections">
+            <section class="detail-section">
+                <div class="section-head-static">
+                    <span class="section-icon">▼</span>
+                    <div class="section-title-wrap">
+                        <span class="section-label">Sekcja główna</span>
+                        <span class="section-title-text">Dane podstawowe</span>
+                    </div>
+                </div>
+                <div class="section-body" id="sekcja-podstawowe">
+                    <div class="section-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Numer inwentarzowy</span>
+                            <div class="detail-value is-mono">{{ collection_info.effective_number }}</div>
+                            {% if collection_info.membership.collection.kind == 'set' and collection_info.membership.role == 'member' %}<small>Numer dziedziczony z zestawu{% if not collection_info.parent %}; karta nadrzędna poza zakresem{% endif %}.</small>{% endif %}
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Nazwa</span>
+                            <div class="detail-value">{{ asset.name }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Typ</span>
+                            <div class="detail-value is-mono">{{ asset_type_display }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Lokalizacja</span>
+                            <div class="detail-value">{{ asset.location|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Status</span>
+                            <div class="detail-value is-mono">{{ asset.get_status_display }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">ILOŚĆ</span>
+                            <div class="detail-value is-mono">{{ asset.current_quantity }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">NUMER KODU KRESKOWEGO</span>
+                            <div class="detail-value is-mono">{{ asset.barcode|default:"—" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Katalogowany</span>
+                            <div class="detail-value">
+                                {% if asset.is_active %}
+                                <form method="post" action="{% url 'assets:set-catalogued' asset.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="expected_catalogued" value="{{ asset.is_catalogued|yesno:'1,0' }}">
+                                    <label style="display:flex; align-items:center; gap:8px; font:inherit;">
+                                        <input type="checkbox" name="is_catalogued" value="1" {% if asset.is_catalogued %}checked{% endif %} onchange="this.form.requestSubmit()" style="width:18px; height:18px; margin:0;">
+                                        Etykieta w segregatorze
+                                    </label>
+                                    <noscript><button type="submit">Zapisz</button></noscript>
+                                </form>
+                                {% else %}
+                                <label><input type="checkbox" {% if asset.is_catalogued %}checked{% endif %} disabled> Etykieta w segregatorze</label>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="detail-item" style="grid-column: 1 / -1; overflow-wrap: anywhere;">
+                            <span class="detail-label">Opis</span>
+                            <div class="detail-value">{{ asset.description|default:"—"|linebreaksbr }}</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="detail-section">
+                <button class="section-toggle" type="button" aria-expanded="false" aria-controls="sekcja-organizacyjne">
+                    <span class="section-icon">▶</span>
+                    <div class="section-title-wrap">
+                        <span class="section-label">Obszar organizacyjny</span>
+                        <span class="section-title-text">Organizacyjne</span>
+                    </div>
+                </button>
+                <div class="section-body is-hidden" id="sekcja-organizacyjne">
+                    <div class="section-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Jednostka organizacyjna</span>
+                            <div class="detail-value">{{ asset.organizational_unit|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Dział</span>
+                            <div class="detail-value">{{ asset.department|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Osoba odpowiedzialna</span>
+                            <div class="detail-value">{{ asset.responsible_person|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Aktualny użytkownik</span>
+                            <div class="detail-value">{{ asset.current_user|default:"-" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="detail-section">
+                <button class="section-toggle" type="button" aria-expanded="false" aria-controls="sekcja-techniczne">
+                    <span class="section-icon">▶</span>
+                    <div class="section-title-wrap">
+                        <span class="section-label">Obszar techniczny</span>
+                        <span class="section-title-text">Techniczne</span>
+                    </div>
+                </button>
+                <div class="section-body is-hidden" id="sekcja-techniczne">
+                    <div class="section-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Producent</span>
+                            <div class="detail-value">{{ asset.manufacturer|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Model</span>
+                            <div class="detail-value">{{ asset.model|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Numer seryjny</span>
+                            <div class="detail-value is-mono">{{ asset.serial_number|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Stan techniczny</span>
+                            <div class="detail-value is-mono">{{ asset.get_technical_condition_display }}</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="detail-section">
+                <button class="section-toggle" type="button" aria-expanded="false" aria-controls="sekcja-finansowe">
+                    <span class="section-icon">▶</span>
+                    <div class="section-title-wrap">
+                        <span class="section-label">Obszar finansowy</span>
+                        <span class="section-title-text">Finansowe</span>
+                    </div>
+                </button>
+                <div class="section-body is-hidden" id="sekcja-finansowe">
+                    <div class="section-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Data zakupu</span>
+                            <div class="detail-value is-mono">{{ asset.purchase_date|date:"Y-m-d"|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Data przyjęcia</span>
+                            <div class="detail-value is-mono">{{ asset.commissioning_date|date:"Y-m-d"|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Wartość</span>
+                            <div class="detail-value is-mono">{% if asset.purchase_value %}{{ asset.purchase_value }} zł{% else %}-{% endif %}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Dokument OT</span>
+                            <div class="detail-value is-mono">{{ asset.ot_document_number|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Nr dokumentu</span>
+                            <div class="detail-value is-mono">{{ asset.invoice_number|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">KŚT</span>
+                            <div class="detail-value is-mono">{{ asset.category|default:"-" }}</div>
+                        </div>
+                    </div>
+
+                    {% if features.depreciation and collection_info.is_set_component %}<p>Amortyzacja jest prowadzona na środku nadrzędnym zestawu.</p>{% endif %}
+                    {% if features.depreciation and not collection_info.is_set_component %}
+                        <div class="depreciation-block">
+                            <span class="section-label">Plan amortyzacji</span>
+                            {% with plan=asset.depreciation_plan %}
+                            {% if plan and plan.enabled %}
+                                <div class="section-grid" style="margin-top: 10px;">
+                                    <div class="detail-item">
+                                        <span class="detail-label">Status</span>
+                                        <div class="detail-value"><span class="badge badge-active">Włączona</span></div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Metoda</span>
+                                        <div class="detail-value">{{ plan.get_method_display|default:"-" }}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Data startu amortyzacji</span>
+                                        <div class="detail-value is-mono">{{ plan.depreciation_start_date|date:"Y-m-d"|default:"-" }}</div>
+                                    </div>
+                                    {% if plan.kst_category %}
+                                    <div class="detail-item">
+                                        <span class="detail-label">KŚT</span>
+                                        <div class="detail-value is-mono">{{ plan.kst_category }}</div>
+                                    </div>
+                                    {% endif %}
+                                    <div class="detail-item">
+                                        <span class="detail-label">Wartość początkowa</span>
+                                        <div class="detail-value is-mono">{% if plan.initial_value %}{{ plan.initial_value }} zł{% else %}-{% endif %}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Wartość rezydualna</span>
+                                        <div class="detail-value is-mono">{% if plan.residual_value %}{{ plan.residual_value }} zł{% else %}-{% endif %}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Stawka roczna</span>
+                                        <div class="detail-value is-mono">{% if plan.annual_rate_percent %}{{ plan.annual_rate_percent }} %{% else %}-{% endif %}</div>
+                                    </div>
+                                </div>
+                            {% else %}
+                                <p style="margin: 8px 0 0; font-size: 0.88rem; color: #66758a; font-weight: 600;">Brak aktywnego planu amortyzacji.</p>
+                            {% endif %}
+                            {% endwith %}
+                            {% if asset.is_active %}
+                                <div style="padding-top: 12px;">
+                                    <a href="{% url 'assets:depreciation-plan' asset_id=asset.pk %}" class="ui-btn ui-btn--secondary">Konfiguruj plan amortyzacji</a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+
+            {% if features.service_alerts %}
+            <section class="detail-section" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+                <strong>Serwis i przeglądy</strong>
+                <a class="ui-btn ui-btn--secondary" href="{% url 'assets:service-dashboard' %}?asset={{ asset.pk }}">Terminy i historia urządzenia</a>
+                {% if asset.is_active %}<a class="ui-btn ui-btn--primary" href="{% url 'assets:service-plan-create' asset.pk %}">Dodaj plan serwisowy</a>{% endif %}
+            </section>
+            <section class="detail-section">
+                <button class="section-toggle" type="button" aria-expanded="false" aria-controls="sekcja-eksploatacja">
+                    <span class="section-icon">▶</span>
+                    <div class="section-title-wrap">
+                        <span class="section-label">Obszar eksploatacyjny</span>
+                        <span class="section-title-text">Eksploatacja</span>
+                    </div>
+                </button>
+                <div class="section-body is-hidden" id="sekcja-eksploatacja">
+                    <div class="section-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Data ostatniej inwentaryzacji</span>
+                            <div class="detail-value is-mono">{{ asset.last_inventory_date|date:"Y-m-d"|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Data następnego przeglądu</span>
+                            <div class="detail-value is-mono">{{ asset.next_review_date|date:"Y-m-d"|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Gwarancja</span>
+                            <div class="detail-value is-mono">{{ asset.warranty_until|date:"Y-m-d"|default:"-" }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Ubezpieczenie</span>
+                            <div class="detail-value is-mono">{{ asset.insurance_until|date:"Y-m-d"|default:"-" }}</div>
+                        </div>
+                    </div>
+                    <div style="border-top: var(--asset-line); padding: 16px 0 4px;">
+                        <span class="section-label">Alerty serwisowe</span>
+                    </div>
+                    {% if service_alerts %}
+                        <div class="asset-history-table-wrap">
+                            <table class="asset-history-table">
+                                <thead>
+                                    <tr>
+                                        <th>Data alertu</th>
+                                        <th>Powód / opis</th>
+                                        <th>Dodany przez</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for alert in service_alerts %}
+                                        <tr>
+                                            <td class="asset-history-date">{{ alert.alert_date|date:"Y-m-d" }}</td>
+                                            <td>{{ alert.reason }}</td>
+                                            <td>
+                                                {% if alert.created_by %}
+                                                    {% firstof alert.created_by.get_full_name alert.created_by.get_username %}
+                                                {% else %}—{% endif %}
+                                            </td>
+                                            <td class="attach-actions-cell">
+                                                {% if can_manage_service_alerts %}
+                                                    <form method="post" action="{% url 'assets:service-alert-resolve' alert.id %}" style="display:inline;">
+                                                        {% csrf_token %}
+                                                        <input type="hidden" name="status" value="done">
+                                                        <button class="ui-btn ui-btn--secondary" type="submit">Wykonany</button>
+                                                    </form>
+                                                    <form method="post" action="{% url 'assets:service-alert-resolve' alert.id %}" style="display:inline;" onsubmit="return window.confirm('Anulować alert?');">
+                                                        {% csrf_token %}
+                                                        <input type="hidden" name="status" value="cancelled">
+                                                        <button class="ui-btn ui-btn--danger" type="submit">Anuluj</button>
+                                                    </form>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="asset-history-empty">Brak aktywnych alertów serwisowych.</p>
+                    {% endif %}
+                    <form method="post" action="{% url 'assets:service-alert-create' asset.id %}" style="margin-top: 8px; margin-bottom: 8px;">
+                        {% csrf_token %}
+                        <div class="attach-upload-row">
+                            <input class="attach-title-input" type="text" name="reason" placeholder="Powód / opis alertu" maxlength="500" required>
+                            <input class="attach-title-input" type="date" name="alert_date" style="flex: 0 0 160px;" required>
+                            <button class="ui-btn ui-btn--primary" type="submit">Dodaj alert</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+            {% endif %}
+
+            {% if features.asset_attachments %}
+            <section class="detail-section">
+                <div class="section-head-static">
+                    <span class="section-icon">▼</span>
+                    <div class="section-title-wrap">
+                        <span class="section-label">Zmiany</span>
+                        <span class="section-title-text">Historia środka</span>
+                    </div>
+                </div>
+                <div class="section-body" id="sekcja-historia">
+                    {% if history_entries %}
+                        <div class="asset-history-table-wrap">
+                            <table class="asset-history-table">
+                                <thead>
+                                    <tr>
+                                        <th>Data</th>
+                                        <th>Operator</th>
+                                        <th>Opis</th>
+                                        <th>Nowa wartość</th>
+                                        <th>Poprzednia wartość</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for entry in history_entries %}
+                                        <tr>
+                                            <td class="asset-history-date">{{ entry.occurred_at|date:"Y-m-d H:i" }}</td>
+                                            <td>
+                                                {% if entry.operator %}
+                                                    {% firstof entry.operator.get_full_name entry.operator.get_username %}
+                                                {% else %}
+                                                    System
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ entry.description }}</td>
+                                            <td class="asset-history-value">{{ entry.new_value|default:"—" }}</td>
+                                            <td class="asset-history-value">{{ entry.old_value|default:"—" }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="asset-history-empty">Brak historii środka.</p>
+                    {% endif %}
+                </div>
+            </section>
+            {% endif %}
+
+            <section class="detail-section">
+                <button class="section-toggle" type="button" aria-expanded="false" aria-controls="sekcja-dokumenty">
+                    <span class="section-icon">▶</span>
+                    <div class="section-title-wrap">
+                        <span class="section-label">Pliki</span>
+                        <span class="section-title-text">Dokumenty / Załączniki</span>
+                    </div>
+                </button>
+                <div class="section-body is-hidden" id="sekcja-dokumenty">
+                    <form method="post" enctype="multipart/form-data" action="{% url 'assets:attachment-upload' asset.id %}">
+                        {% csrf_token %}
+                        <div class="attach-upload-row">
+                            <input class="attach-title-input" type="text" name="title" placeholder="Tytuł dokumentu" maxlength="255" required>
+                            <input class="attach-file-input" type="file" name="file" required>
+                            <button class="ui-btn ui-btn--primary" type="submit">Dodaj</button>
+                        </div>
+                    </form>
+                    {% if attachments %}
+                        <div class="asset-history-table-wrap" style="margin-top: 16px;">
+                            <table class="asset-history-table asset-attachments-table">
+                                <thead>
+                                    <tr>
+                                        <th>Tytuł</th>
+                                        <th>Plik</th>
+                                        <th>Rozmiar</th>
+                                        <th>Dodany przez</th>
+                                        <th>Data</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for att in attachments %}
+                                        <tr>
+                                            <td>{{ att.title }}</td>
+                                            <td class="asset-history-value">{{ att.original_filename }}</td>
+                                            <td class="asset-history-value">{{ att.size_bytes|filesizeformat }}</td>
+                                            <td>
+                                                {% if att.uploaded_by %}
+                                                    {% firstof att.uploaded_by.get_full_name att.uploaded_by.get_username %}
+                                                {% else %}—{% endif %}
+                                            </td>
+                                            <td class="asset-history-date">{{ att.uploaded_at|date:"Y-m-d H:i" }}</td>
+                                            <td class="attach-actions-cell">
+                                                <a class="ui-btn ui-btn--secondary" href="{% url 'assets:attachment-download' asset.id att.id %}" target="_blank">Otwórz</a>
+                                                {% if can_delete_attachment %}
+                                                    <form method="post" action="{% url 'assets:attachment-delete' asset.id att.id %}" style="display:inline;" onsubmit="return window.confirm('Usunąć załącznik?');">
+                                                        {% csrf_token %}
+                                                        <button class="ui-btn ui-btn--danger" type="submit">Usuń</button>
+                                                    </form>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="asset-history-empty">Brak załączników.</p>
+                    {% endif %}
+                </div>
+            </section>
+            {% include "assets/collection_section.html" %}
+            <section class="detail-section">
+                <button class="section-toggle" type="button" aria-expanded="false" aria-controls="sekcja-wycofanie">
+                    <span class="section-icon">▶</span>
+                    <div class="section-title-wrap">
+                        <span class="section-label">Ewidencja</span>
+                        <span class="section-title-text">Wycofanie z ewidencji</span>
+                    </div>
+                </button>
+                <div class="section-body is-hidden" id="sekcja-wycofanie">
+            {% if collection_info.is_strict_set %}<p><a class="ui-btn ui-btn--secondary" href="{% url 'assets:collection-detail' collection_info.membership.collection_id %}">Operacje całego zestawu</a></p>{% endif %}
+            {% if features.asset_withdraw and asset.is_active and not collection_info.is_strict_set %}
+                <form class="asset-withdraw-form" method="post" action="{% url 'assets:asset-withdraw' asset.id %}" onsubmit="return window.confirm('Wycofać środek z aktywnej Ewidencji?');">
+                    {% csrf_token %}
+                    {{ withdrawal_form.request_id }}{{ withdrawal_form.expected_quantity }}
+                    <div class="asset-withdraw-field">
+                        {{ withdrawal_form.method.label_tag }}{{ withdrawal_form.method }}
+                    </div>
+                    <div class="asset-withdraw-field">
+                        {{ withdrawal_form.action_date.label_tag }}{{ withdrawal_form.action_date }}
+                    </div>
+                    <div class="asset-withdraw-field">
+                        {{ withdrawal_form.document_number.label_tag }}{{ withdrawal_form.document_number }}
+                    </div>
+                    {% if withdraw_capabilities.can_partial_withdraw %}
+                        <div class="asset-withdraw-field">
+                            <label for="withdraw-quantity">Ilość do wycofania</label>
+                            <input id="withdraw-quantity" type="number" name="withdraw_quantity" min="1" max="{{ withdraw_capabilities.current_quantity }}" value="1">
+                        </div>
+                    {% endif %}
+                    <div class="asset-withdraw-field asset-withdraw-field--notes">
+                        {{ withdrawal_form.notes.label_tag }}{{ withdrawal_form.notes }}
+                    </div>
+                    <button class="ui-btn ui-btn--danger" type="submit">Wycofaj z Ewidencji</button>
+                </form>
+            {% endif %}
+            {% if features.asset_archive and can_restore_asset and not collection_info.is_strict_set %}
+                <form method="post" action="{% url 'assets:asset-restore' asset.id %}" onsubmit="return window.confirm('Przywrócić środek do aktywnej Ewidencji?');">
+                    {% csrf_token %}
+                    <button class="ui-btn ui-btn--success" type="submit">Przywróć do Ewidencji</button>
+                </form>
+            {% endif %}
+                    <h3 style="margin:20px 0 12px">Historia wycofań</h3>
+            {% if not asset.is_active %}<p>Stan ewidencji: <strong>Wycofany</strong>. Ilość w kartotece jest ilością historyczną.</p>{% else %}<p>Stan ewidencji: <strong>W ewidencji</strong></p>{% endif %}
+            {% for event in withdrawals %}
+                <div style="padding:12px 0;border-bottom:1px solid #ddd">
+                    <strong>{{ event.get_method_display }}</strong> · {{ event.action_date|date:"Y-m-d"|default:"Data nieustalona" }}
+                    {% if event.is_historical %} · Dane historyczne{% else %} · Ilość: {{ event.quantity }} · {% if event.is_full %}Pełne{% else %}Częściowe{% endif %} wycofanie · Pozostało w ewidencji: {{ event.quantity_after }}{% endif %}
+                    <p>Nr dokumentu: {{ event.document_number|default:"—" }} · Użytkownik: {{ event.operator|default:"Nieustalony" }}</p>
+                    {{ event.notes|linebreaksbr }}
+                </div>
+            {% empty %}<p>{% if not asset.is_active %}Sposób wycofania: Nieustalony / dane historyczne{% else %}Brak wycofań.{% endif %}</p>{% endfor %}
+                </div>
+            </section>
+        </div>
+    </section>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script>
+        (function () {
+            const toggles = document.querySelectorAll(".section-toggle");
+
+            toggles.forEach((toggle) => {
+                toggle.addEventListener("click", () => {
+                    const body = document.getElementById(toggle.getAttribute("aria-controls"));
+                    const icon = toggle.querySelector(".section-icon");
+                    const expanded = toggle.getAttribute("aria-expanded") === "true";
+
+                    toggle.setAttribute("aria-expanded", expanded ? "false" : "true");
+                    body.classList.toggle("is-hidden", expanded);
+                    icon.textContent = expanded ? "▶" : "▼";
+                });
+            });
+        })();
+    </script>
+{% endblock %}

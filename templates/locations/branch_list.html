@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Filie{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'lupine/branches.css' %}?v=20261121-filie-polish">{% endblock %}
+{% block content %}
+<section class="branches branches-list">
+ <header class="branch-top app-page-header"><h1 class="app-page-title">Filie</h1></header>
+ <form method="get" class="branch-tools" aria-label="Narzędzia filii">
+  <input type="hidden" name="layout" value="{{ layout }}">
+  {% if can_edit_branch %}<button class="ui-btn ui-btn--success" type="button" data-branch-create>Utwórz filię</button>{% endif %}
+  <label class="branch-search"><span class="branch-sr-only">Szukaj filii</span><input type="search" name="q" value="{{ query }}" placeholder="Szukaj filii…" aria-label="Szukaj filii"></label>
+  <label class="branch-status-filter"><span class="branch-sr-only">Status filii</span><select name="status" aria-label="Status filii"><option value="active" {% if status == 'active' %}selected{% endif %}>Aktywne</option><option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Nieaktywne</option><option value="all" {% if status == 'all' %}selected{% endif %}>Wszystkie</option></select></label>
+  <button class="ui-btn ui-btn--secondary" type="submit">Zastosuj</button>
+  <a class="ui-btn ui-btn--secondary" href="{{ clear_url }}">Wyczyść filtry</a>
+  <div class="branch-layout-switch" role="group" aria-label="Układ filii">
+   <a class="ui-btn ui-btn--secondary {% if layout == 'tiles' %}branch-layout-selected{% endif %}" {% if layout == 'tiles' %}aria-current="page"{% endif %} href="{{ tiles_url }}">Kafelki</a>
+   <a class="ui-btn ui-btn--secondary {% if layout == 'table' %}branch-layout-selected{% endif %}" {% if layout == 'table' %}aria-current="page"{% endif %} href="{{ table_url }}">Tabela</a>
+  </div>
+ </form>
+ {% if layout == 'table' %}
+ <div class="branch-table-scroll"><table class="branch-table"><thead><tr><th>Filia</th><th>Proces</th><th>Środki aktywne</th><th>Lokalizacje</th><th>Akcje</th></tr></thead><tbody>
+ {% for row in page %}<tr><td><strong>{{ row.branch.location.name }}</strong><br><span class="branch-code">{{ row.branch.location.code }}</span></td><td>{% include 'locations/branch_status.html' with branch_row=row %}</td><td>{{ row.asset_count }}</td><td>{{ row.location_count }}</td><td><a class="ui-btn ui-btn--secondary" href="{{ row.url }}">Pokaż środki</a></td></tr>{% endfor %}
+ </tbody></table></div>
+ {% else %}
+ <div class="branch-grid">
+ {% for row in page %}
+  <article class="branch-card branch-card--{{ row.status_variant }}">
+   <div class="branch-card-heading">
+    <span class="branch-folder" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9H3z"/></svg></span>
+    <div class="branch-card-name"><h2>{{ row.branch.location.name }}</h2><span class="branch-code">{{ row.branch.location.code }}</span></div>
+   </div>
+   <div class="branch-card-status">{% include 'locations/branch_status.html' with branch_row=row %}</div>
+   <dl class="branch-card-counts"><div><dt>Środki aktywne</dt><dd>{{ row.asset_count }}</dd></div><div><dt>Lokalizacje</dt><dd>{{ row.location_count }}</dd></div></dl>
+   <div class="branch-card-footer"><a class="ui-btn ui-btn--secondary" href="{{ row.url }}">Pokaż środki <span aria-hidden="true">↗</span></a></div>
+  </article>
+ {% endfor %}
+ </div>
+ {% endif %}
+ {% if not page.object_list %}<div class="branch-empty">{% if configured %}Brak filii spełniających filtry.{% else %}Brak skonfigurowanych filii w Twoim zakresie.{% endif %}</div>{% endif %}
+ <nav class="branch-pagination" aria-label="Strony filii"><span>Filie: {{ page.paginator.count }} · strona {{ page.number }} z {{ page.paginator.num_pages }}</span><div>{% if previous_url %}<a class="ui-btn ui-btn--secondary" href="{{ previous_url }}">Poprzednia</a>{% endif %}{% if next_url %}<a class="ui-btn ui-btn--secondary" href="{{ next_url }}">Następna</a>{% endif %}</div></nav>
+</section>
+{% include 'locations/branch_create_dialog.html' %}
+{% endblock %}

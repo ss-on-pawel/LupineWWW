@@ -1,0 +1,68 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Inwentaryzacje{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'lupine/branches.css' %}?v=20261121-filie-polish">
+<link rel="stylesheet" href="{% static 'lupine/inventory-list.css' %}?v=20261122-cards-1">
+{% endblock %}
+{% block content %}
+<section class="inventory-list branches">
+    <header class="branch-top app-page-header"><h1 class="app-page-title">Inwentaryzacje</h1></header>
+    <form method="get" class="branch-tools inventory-list-tools" aria-label="Narzędzia inwentaryzacji">
+        <input type="hidden" name="layout" value="{{ layout }}">
+        <a class="ui-btn ui-btn--success" href="{% url 'inventory:session-start' %}">Rozpocznij inwentaryzację</a>
+        <label class="branch-search"><span class="branch-sr-only">Szukaj numeru inwentaryzacji</span><input type="search" name="q" value="{{ query }}" placeholder="Szukaj numeru inwentaryzacji…"></label>
+        <label class="inventory-status-filter"><span class="branch-sr-only">Status inwentaryzacji</span><select name="status" aria-label="Status inwentaryzacji">
+            <option value="all" {% if status == 'all' %}selected{% endif %}>Wszystkie statusy</option>
+            <option value="active" {% if status == 'active' %}selected{% endif %}>W toku</option>
+            <option value="closed" {% if status == 'closed' %}selected{% endif %}>Zamknięte</option>
+            <option value="applied" {% if status == 'applied' %}selected{% endif %}>Wyniki naniesione</option>
+        </select></label>
+        <button class="ui-btn ui-btn--secondary" type="submit">Zastosuj</button>
+        {% if query or status != 'all' %}<a class="ui-btn ui-btn--secondary" href="{{ clear_url }}">Wyczyść filtry</a>{% endif %}
+        <div class="branch-layout-switch" role="group" aria-label="Układ inwentaryzacji">
+            <a class="ui-btn ui-btn--secondary {% if layout == 'tiles' %}branch-layout-selected{% endif %}" {% if layout == 'tiles' %}aria-current="page"{% endif %} href="{{ tiles_url }}">Kafelki</a>
+            <a class="ui-btn ui-btn--secondary {% if layout == 'table' %}branch-layout-selected{% endif %}" {% if layout == 'table' %}aria-current="page"{% endif %} href="{{ table_url }}">Lista</a>
+        </div>
+    </form>
+
+    {% if sessions %}
+        {% if layout == 'table' %}
+        <div class="branch-table-scroll"><table class="branch-table inventory-session-table">
+            <thead><tr><th>Inwentaryzacja</th><th>Status</th><th>Zakres</th><th>Postęp</th><th>Zgodne ilościowo</th><th>Ostatni zapis wyników</th><th>Akcje</th></tr></thead>
+            <tbody>{% for session in sessions %}
+                <tr data-session="{{ session.pk }}">
+                    <td><a class="inventory-number" href="{% url 'inventory:session-detail' session.pk %}">{{ session.number }}</a><span class="inventory-table-subtext">Start: {{ session.started_at|date:'d.m.Y H:i' }}</span></td>
+                    <td>{% include 'inventory/session_list_status.html' %}</td>
+                    <td><div class="inventory-table-scope">{{ session.root_locations_display|default:'—' }}</div><span class="inventory-table-subtext">{{ session.asset_type_scope_display }}</span>{% if session.partial_scope %}<span class="inventory-own-scope">Twój zakres</span>{% endif %}</td>
+                    <td>{% include 'inventory/session_list_progress.html' %}<div class="inventory-table-result-notes">{% include 'inventory/session_list_results.html' %}</div></td>
+                    <td>{{ session.progress.matching_count }} / {{ session.progress.snapshot_total }}</td>
+                    <td>{% if session.last_result_at %}{{ session.last_result_at|date:'d.m.Y H:i' }}{% else %}<span class="branch-muted">Brak zapisów</span>{% endif %}</td>
+                    <td><a class="ui-btn ui-btn--secondary" href="{% url 'inventory:session-detail' session.pk %}">Otwórz spis</a></td>
+                </tr>
+            {% endfor %}</tbody>
+        </table></div>
+        {% else %}
+        <div class="branch-grid inventory-session-grid">
+            {% for session in sessions %}
+            <article class="branch-card inventory-session-card inventory-session-card--{{ session.process_variant }}" data-session="{{ session.pk }}">
+                <div class="branch-card-heading">
+                    <span class="branch-folder inventory-session-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 12l1.5 1.5L12 11M14 12h3M8 17h9"/></svg></span>
+                    <div class="branch-card-name"><h2><a class="inventory-number" href="{% url 'inventory:session-detail' session.pk %}">{{ session.number }}</a></h2><span class="branch-code">Start: {{ session.started_at|date:'d.m.Y H:i' }}</span></div>
+                </div>
+                <div class="inventory-session-status">{% include 'inventory/session_list_status.html' %}{% if session.partial_scope %}<span class="inventory-own-scope">Twój zakres</span>{% endif %}</div>
+                <div class="inventory-session-scope"><p>{{ session.root_locations_display|default:'—' }}</p><span>{{ session.asset_type_scope_display }}</span></div>
+                <div class="inventory-session-progress">{% include 'inventory/session_list_progress.html' %}</div>
+                <dl class="branch-card-counts"><div><dt>Pozycje spisu</dt><dd>{{ session.progress.snapshot_total }}</dd></div><div><dt>Zgodne ilościowo</dt><dd>{{ session.progress.matching_count }}</dd></div></dl>
+                {% include 'inventory/session_list_results.html' %}
+                <div class="inventory-session-last-result"><span>Ostatni zapis wyników</span>{% if session.last_result_at %}<time datetime="{{ session.last_result_at|date:'c' }}">{{ session.last_result_at|date:'d.m.Y H:i' }}</time>{% else %}<span>Brak zapisów</span>{% endif %}</div>
+                <div class="branch-card-footer"><a class="ui-btn ui-btn--secondary" href="{% url 'inventory:session-detail' session.pk %}">Otwórz spis <span aria-hidden="true">↗</span></a></div>
+            </article>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% else %}
+        <div class="branch-empty">{% if query or status != 'all' %}Brak inwentaryzacji spełniających filtry.{% else %}Brak sesji inwentaryzacji w dostępnym zakresie.{% endif %}</div>
+    {% endif %}
+    <nav class="branch-pagination" aria-label="Strony inwentaryzacji"><span>Inwentaryzacje: {{ paginator.count }} · strona {{ page_obj.number }} z {{ paginator.num_pages }}</span><div>{% if previous_url %}<a class="ui-btn ui-btn--secondary" href="{{ previous_url }}">Poprzednia</a>{% endif %}{% if next_url %}<a class="ui-btn ui-btn--secondary" href="{{ next_url }}">Następna</a>{% endif %}</div></nav>
+</section>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Pełna kartoteka{% endblock %}
+{% block extra_head %}
+{% if branch %}<link rel="stylesheet" href="{% static 'lupine/branches.css' %}?v=20261121-filie-polish">{% endif %}
+<style>
+.catalog [hidden]{display:none!important}
+.catalog{--cat-border:#e2e5eb;--cat-muted:#697386;--cat-text:#182230;width:calc(100vw - 48px);margin-left:calc(50% - 50vw + 24px);color:var(--cat-text);font-size:14px}
+.catalog h1{margin:0;font-size:27px;letter-spacing:-.7px;font-weight:650}.catalog p{color:var(--cat-muted);line-height:1.6;margin:7px 0 0}.catalog-top{display:flex;justify-content:space-between;gap:24px;align-items:center;margin-bottom:22px}.catalog-top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.catalog label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:600;color:#586174;min-width:0}.catalog input,.catalog select,.catalog button,.catalog-link,.catalog summary{font:inherit;box-sizing:border-box;border:1px solid #d6dce5;border-radius:8px;padding:0 12px;height:40px;background:#fff;color:var(--cat-text);transition:border-color .15s,background .15s}.catalog input,.catalog select{width:100%;font-size:14px;font-weight:400;outline:none}.catalog input::placeholder{color:#929bad}.catalog input:focus,.catalog select:focus{border-color:#8190a7;box-shadow:0 0 0 3px #1720330a}.catalog button,.catalog-link,.catalog summary{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;font-size:13px;font-weight:550;text-decoration:none}.catalog button:hover,.catalog-link:hover,.catalog summary:hover{background:#f4f6f9;border-color:#b7c0ce}.catalog button:focus-visible,.catalog-link:focus-visible,.catalog summary:focus-visible{outline:2px solid #8190a7;outline-offset:3px}.catalog button:disabled{opacity:.45;cursor:default}.catalog input[type=checkbox]{width:17px;height:17px;flex:0 0 17px;accent-color:#2563eb;margin:0}.catalog .catalog-check{flex-direction:row;align-items:center;gap:10px;font-size:13px;font-weight:500;color:#344054;min-height:40px}.catalog .catalog-primary{background:#182230;color:white;border-color:#182230}.catalog .catalog-primary:hover{background:#303c4f}
+.catalog-panel{background:#fff;border:1px solid var(--cat-border);border-radius:12px;padding:20px 22px;box-shadow:0 2px 5px #17203303}.catalog-query{display:grid;grid-template-columns:minmax(280px,1fr) 210px 230px;gap:16px;align-items:end}.catalog-search input{padding-left:14px}.catalog-scope-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;margin-top:16px;padding-top:14px;border-top:1px solid #eef0f4}.catalog-location{width:min(520px,100%)}.catalog-scope-note{color:#8992a2;font-size:12px;margin-left:auto}.catalog-location select{overflow:hidden;text-overflow:ellipsis}
+.catalog-filter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 10px}.catalog-filter-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.catalog .catalog-quiet{border-color:transparent;background:transparent;color:#697386}.catalog .catalog-quiet:hover{background:#eef1f5}.catalog-filter{display:grid;grid-template-columns:240px 160px minmax(220px,420px) 72px;align-items:end;gap:12px;margin:10px 0;padding:16px 18px;background:#fff;border:1px solid var(--cat-border);border-radius:10px}.catalog-filter input,.catalog-filter select{min-width:0}.catalog-filter button{height:40px;color:#8d3440;background:#fff;border-color:#eadbde}.catalog-filter button:hover{background:#fff5f5;border-color:#dcaeb6}
+.catalog details{position:relative}.catalog summary{list-style:none}.catalog summary::-webkit-details-marker{display:none}.catalog summary::before{content:'☷';font-size:18px;line-height:1;color:#687386}.catalog-columns{position:absolute;right:0;top:48px;z-index:10;background:white;box-shadow:0 12px 40px #17203320;border:1px solid var(--cat-border);border-radius:12px;padding:18px;width:440px;max-width:calc(100vw - 48px);max-height:65vh;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}.catalog-columns label{flex-direction:row;align-items:center;gap:9px;min-height:34px;font-size:13px;font-weight:400;color:#344054}.catalog-columns label:hover{color:#101828}.catalog-results-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:18px 0 10px;min-height:24px}.catalog-summary{font-size:13px;font-weight:550;color:#475467}.catalog-order{font-size:12px;color:#8992a2}.catalog-error{color:#b42318}
+.catalog-viewport{height:62vh;min-height:280px;overflow:auto;border:1px solid #d8dee7;border-radius:10px;background:white;position:relative;overscroll-behavior:contain}.catalog-head,.catalog-row{display:grid;align-items:center}.catalog-head{position:sticky;top:0;z-index:3;background:#f3f5f8;height:42px;border-bottom:1px solid #dce2ea}.catalog-head button{border:0;border-radius:0;background:transparent;text-align:left;justify-content:flex-start;font-size:12px;font-weight:650;height:42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.catalog-head>.catalog-cell{font-size:12px;font-weight:650}.catalog-body{position:relative}.catalog-row{position:absolute;left:0;height:40px;border-bottom:1px solid #edf0f4;font-size:13px;background:white}.catalog-row:nth-child(even){background:#fcfcfd}.catalog-row:hover{background:#f0f5fc}.catalog-cell{padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:39px}.catalog-cell a{color:#315989;text-decoration:none}.catalog-cell a:hover{text-decoration:underline}.catalog-row.context{color:#667085;background:#fffbea}.catalog-row button{height:27px;padding:0 7px;font-size:12px;line-height:25px;border-radius:5px}
+.catalog-foot{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-top:14px;color:#8992a2;font-size:12px}.catalog-jump{display:flex;align-items:center;gap:8px}.catalog-jump label{flex-direction:row;align-items:center;gap:10px;white-space:nowrap;font-size:12px;font-weight:400}.catalog-jump input{width:100px;height:36px}.catalog-jump button{height:36px}.catalog dialog{border:1px solid var(--cat-border);border-radius:14px;max-width:95vw;width:1100px;padding:24px}.catalog dialog::backdrop{background:#17203370;backdrop-filter:blur(2px)}.catalog dialog .catalog-top{margin-bottom:8px}.catalog h2{margin:0;font-size:20px}.catalog-child-scroll{max-height:55vh;overflow:auto;margin-top:18px}.catalog-child-scroll table{border-collapse:collapse;width:100%;font-size:13px}.catalog-child-scroll th,.catalog-child-scroll td{padding:10px 12px;border-bottom:1px solid #e7ebf0;white-space:nowrap;text-align:left}.catalog-child-scroll th{background:#f4f6f9}.catalog-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+@media(max-width:1100px){.catalog-top{align-items:flex-start}.catalog-query{grid-template-columns:minmax(240px,1fr) 180px 200px}.catalog-top-actions{flex-wrap:wrap;justify-content:flex-end}.catalog-filter{grid-template-columns:210px 150px minmax(170px,1fr) 68px}.catalog-scope-note{display:none}}
+@media(max-width:760px){.catalog{width:calc(100vw - 32px);margin-left:calc(50% - 50vw + 16px)}.catalog-top{flex-direction:column;gap:16px;margin-bottom:16px}.catalog h1{font-size:24px}.catalog-top-actions{width:100%;justify-content:flex-start;gap:8px}.catalog-top-actions>a{margin-left:auto}.catalog-panel{padding:16px}.catalog-query{grid-template-columns:1fr 1fr;gap:14px 12px}.catalog-search{grid-column:1/-1}.catalog-query>label{font-size:11px}.catalog-query select{font-size:12px;padding:0 8px}.catalog-scope-row{gap:8px}.catalog-check{width:100%}.catalog-location{width:100%}.catalog-filter{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:14px;gap:12px}.catalog-filter>label:nth-child(3){grid-column:1/-1}.catalog-filter>button{justify-self:end;grid-column:2}.catalog-filter-toolbar{align-items:flex-start}.catalog-filter-toolbar>#catalog-refresh{flex-shrink:0}.catalog-filter-actions{gap:4px}.catalog-filter-actions button{font-size:12px;padding:0 8px}.catalog-results-bar{align-items:flex-start;flex-direction:column;gap:5px;margin-top:14px}.catalog-foot{flex-direction:column;align-items:flex-start;gap:12px}.catalog-jump{align-self:flex-end}.catalog-columns{left:0;right:auto;width:calc(100vw - 32px);max-width:calc(100vw - 32px);grid-template-columns:1fr 1fr;gap:6px}.catalog-viewport{height:58vh}}
+/* All four controls share one line; smaller screens wrap without hiding locations. */
+.catalog-query{grid-template-columns:minmax(220px,1fr) 175px 200px minmax(240px,340px)}
+.catalog-location{width:auto;min-width:0;display:flex;flex-direction:column;gap:7px}
+.catalog .catalog-location .catalog-check{font-size:12px;font-weight:600;min-height:17px;height:17px;gap:8px}
+.catalog select:disabled{color:#929bad;background:#f1f3f6;border-color:#e3e7ee;cursor:not-allowed;opacity:1}
+.catalog-head button{justify-content:center;text-align:center;width:100%}
+.catalog-cell{text-align:center}
+.catalog-row[tabindex]{cursor:pointer}.catalog-row:focus-visible{outline:2px solid #2563eb;outline-offset:-2px;z-index:2}
+.catalog-cell button{margin-left:8px;vertical-align:middle}
+.catalog-child-scroll tbody tr{cursor:pointer}.catalog-child-scroll td,.catalog-child-scroll th{text-align:center}
+@media(max-width:1200px){.catalog-query{grid-template-columns:minmax(220px,1fr) 170px 190px}.catalog-location{grid-column:1/-1;max-width:520px}}
+@media(max-width:760px){.catalog-query{grid-template-columns:1fr 1fr}.catalog-location{grid-column:1/-1;max-width:none}.catalog-location select{font-size:13px}}
+</style>
+{% endblock %}
+{% block content %}
+{% if branch %}{% include 'locations/branch_header.html' %}{% endif %}
+<section class="catalog" id="catalog">
+ <div class="catalog-top app-page-header">
+  <div>{% if not branch %}<h1 class="app-page-title">Pełna kartoteka</h1>{% endif %}</div>
+  <div class="catalog-top-actions">
+   <details><summary>Kolumny</summary><div class="catalog-columns" id="catalog-columns"></div></details>
+   <button class="catalog-primary" id="catalog-export" type="button">Eksport CSV <span aria-hidden="true">↓</span></button>
+   <a class="catalog-link" href="{% url 'assets:list' %}">Ewidencja <span aria-hidden="true">↗</span></a>
+  </div>
+ </div>
+ <div class="catalog-panel">
+  <div class="catalog-query">
+   <label class="catalog-search">Wyszukaj w całej kartotece<input id="catalog-search" type="search" placeholder="Nazwa, kod, numer lub lokalizacja" autocomplete="off"></label>
+   <label>Zakres<select id="catalog-scope"><option value="active">Aktywna ewidencja</option>{% if features.asset_archive %}<option value="archive">Archiwum</option>{% endif %}</select></label>
+   <label>Układ<select id="catalog-hierarchy"><option value="0">Lista płaska</option><option value="1">Zestawy z rozwijaniem</option></select></label>
+   <div class="catalog-location" id="catalog-location-label"><label class="catalog-check" title="Zaznaczone: wszystkie dostępne lokalizacje"><input id="catalog-all" type="checkbox" checked>Lokalizacje</label><select id="catalog-location" aria-label="Wybrana lokalizacja" disabled><option value="">Wszystkie lokalizacje</option></select></div>
+  </div>
+ </div>
+ <div class="catalog-filter-toolbar">
+  <div class="catalog-filter-actions"><button id="catalog-add-filter" type="button">+ Dodaj warunek</button><button class="catalog-quiet" id="catalog-clear" type="button">Wyczyść warunki</button></div>
+  <button id="catalog-refresh" type="button"><span aria-hidden="true">↻</span> Odśwież</button>
+ </div>
+ <div id="catalog-filters"></div>
+ <div class="catalog-results-bar"><div id="catalog-summary" class="catalog-summary" role="status" aria-live="polite"></div><span id="catalog-order-label" class="catalog-order"></span></div>
+ <div class="catalog-viewport" id="catalog-viewport" tabindex="0" role="region" aria-label="Kartoteka. Przewijaj, aby przeglądać kolejne pozycje.">
+  <div role="table" id="catalog-table" aria-label="Pełna kartoteka"><div class="catalog-head" role="row" id="catalog-head"></div><div class="catalog-body" role="rowgroup" id="catalog-body"></div></div>
+ </div>
+ <div class="catalog-foot"><span>Wyszukiwarka i filtry obejmują cały wybrany zakres.</span><div class="catalog-jump"><label>Przejdź do pozycji<input id="catalog-jump" type="number" min="1" value="1"></label><button id="catalog-go" type="button">Przejdź</button></div></div>
+ <dialog id="catalog-children"><div class="catalog-top"><h2>Skład zestawu</h2><button id="catalog-child-close" type="button">Zamknij</button></div><p id="catalog-child-status" role="status"></p><div class="catalog-child-scroll" id="catalog-child-table"></div><div class="catalog-bar"><button id="catalog-child-prev" type="button">Poprzednie</button><button id="catalog-child-next" type="button">Następne</button></div></dialog>
+</section>
+{{ catalog_config|json_script:"catalog-config" }}
+{% endblock %}
+{% block extra_scripts %}<script src="{% static 'lupine/catalog.js' %}?v=20261121-branches"></script>{% endblock %}

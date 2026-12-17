@@ -1,0 +1,40 @@
+.inventory-list-tools .branch-layout-switch { margin-left: auto; }
+.inventory-status-filter { flex: 0 1 175px; min-width: 160px; }
+.inventory-session-card { grid-template-rows: auto auto minmax(58px,1fr) auto auto auto auto auto; gap: 14px; }
+.inventory-session-card--process { border-top-color: #4290a5; }
+.inventory-session-card--ok { border-top-color: #74aa88; }
+.inventory-session-icon { background: #f3f7fa; border-color: #d7e3ea; color: #52788c; }
+.inventory-number { color: #243746; font-family: var(--mono-font); font-size: .95rem; }
+.inventory-number:hover { text-decoration: underline; text-underline-offset: 3px; }
+.inventory-session-status { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.inventory-own-scope { display: inline-block; font: 500 .65rem/1.5 var(--mono-font); color: #667085; border: 1px solid #e2e8f0; padding: 2px 6px; white-space: nowrap; }
+.inventory-status-note { display: block; flex-basis: 100%; color: #667085; font-size: .72rem; line-height: 1.5; margin-top: 4px; }
+.inventory-session-scope { min-width: 0; }
+.inventory-session-scope p { margin: 0 0 7px; color: #344054; font-size: .82rem; line-height: 1.55; max-height: 100px; overflow: auto; overflow-wrap: anywhere; }
+.inventory-session-scope > span { color: #667085; font-size: .73rem; line-height: 1.5; display: block; overflow-wrap: anywhere; }
+.inventory-progress-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: #667085; font-size: .72rem; line-height: 1.5; }
+.inventory-progress-heading strong { color: #344054; font: 600 .8rem/1.5 var(--mono-font); }
+.inventory-progress-bar, .inventory-progress-empty { display: block; width: 100%; height: 6px; margin: 8px 0; border: 0; border-radius: 3px; background: #edf1f4; overflow: hidden; appearance: none; }
+.inventory-progress-bar::-webkit-progress-bar { background: #edf1f4; border-radius: 3px; }
+.inventory-progress-bar::-webkit-progress-value { background: #4290a5; border-radius: 3px; }
+.inventory-progress-bar::-moz-progress-bar { background: #4290a5; border-radius: 3px; }
+.inventory-progress-caption { color: #667085; font-size: .7rem; line-height: 1.5; }
+.inventory-session-result-notes { display: flex; flex-wrap: wrap; gap: 5px 12px; color: #667085; font-size: .72rem; line-height: 1.5; }
+.inventory-session-result-notes strong { color: #475467; font-weight: 600; font-variant-numeric: tabular-nums; }
+.inventory-session-result-notes .inventory-result-warning, .inventory-result-warning strong { color: #92400e; }
+.inventory-session-last-result { display: flex; justify-content: space-between; gap: 10px; color: #667085; font-size: .68rem; line-height: 1.5; border-top: 1px solid #edf0f3; padding-top: 12px; }
+.inventory-session-last-result time { color: #475467; white-space: nowrap; }
+.inventory-session-table { min-width: 1100px; }
+.inventory-session-table .inventory-number { font-size: .82rem; white-space: nowrap; }
+.inventory-session-table td { font-size: .8rem; }
+.inventory-table-subtext { display: block; margin-top: 6px; color: #667085; font-size: .7rem; line-height: 1.6; }
+.inventory-table-scope { max-width: 300px; max-height: 110px; overflow: auto; line-height: 1.5; }
+.inventory-session-table .inventory-own-scope { margin-top: 6px; }
+.inventory-session-table td:nth-child(4) { min-width: 180px; }
+.inventory-table-result-notes { margin-top: 10px; }
+.inventory-table-result-notes .inventory-session-result-notes { display: grid; gap: 3px; }
+@media (max-width: 700px) {
+  .inventory-list-tools .branch-search { flex-basis: 200px; }
+  .inventory-status-filter { flex: 1 1 160px; }
+  .inventory-session-last-result { flex-wrap: wrap; }
+}

@@ -1,0 +1,68 @@
+node_modules/
+
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+db.sqlite3
+
+.env
+venv/
+
+# Django / static build
+staticfiles/
+
+# OS / VS Code
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Django media uploads
+/media/
+
+# Claude local machine config
+/.claude/
+
+# Local Windows driver files and helper scripts
+/drivers/
+/driver-update-msi-b650/
+/install-msi-b650-drivers.ps1
+/switch-audio.ps1
+
+# Local logs and scanner scratch files
+*.log
+/test_*.txt
+
+# Portable development / private operational material
+.venv/
+.env.*
+!.env.example
+/.private/
+/clients/
+/backups/
+/imports/
+/exports/
+/archive/
+/docs/clients/
+/docs/operations-private/
+/CODEX_PROJECT_MEMORY.md
+config/client_settings.py
+client-secrets.json
+credentials.json
+*.sqlite3
+*.sqlite3-*
+*.dump
+*.backup
+*.sql
+*.sql.gz
+*.pem
+*.key
+*.p12
+*.pfx
+/AGENTS.override.md
+/.codex/
+/.codex-log/
+
+# Synthetic test output only
+/.test-artifacts/

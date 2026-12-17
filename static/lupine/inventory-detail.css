@@ -1,0 +1,66 @@
+/* Full-width working register, with the same centered data as asset lists. */
+@media screen {
+    .app-main { width: 100%; max-width: none; padding-left: 24px; padding-right: 24px; }
+    .app-main .inventory-page { width: 100%; max-width: none; min-width: 0; margin-left: 0; margin-right: 0; }
+}
+.inventory-page { --inventory-action-width: 144px; }
+.inventory-layout-shell, .inventory-layout-table, .inventory-table-wrap { min-width: 0; }
+.inventory-table { width: 100%; margin-left: auto; margin-right: auto; }
+.inventory-work-table th, .inventory-work-table td { text-align: center; }
+/* Fixed table layout can collapse an auto-width cell despite its min-width. */
+.inventory-work-table .inventory-col-name { width: 260px; min-width: 220px; max-width: none; }
+.inventory-work-table .inventory-quantity-input { text-align: center; }
+.inventory-session-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    align-items: start;
+    padding: 14px 0;
+}
+.inventory-session-action-group { display: grid; align-items: start; gap: 8px; min-width: 0; }
+.inventory-action-group-label { color: var(--app-muted); font: 600 .65rem/1.5 var(--mono-font); letter-spacing: .08em; text-transform: uppercase; }
+.inventory-action-buttons { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; }
+.inventory-session-actions .ui-btn,
+.inventory-search .ui-btn,
+.inventory-table-pagination .ui-btn { width: var(--inventory-action-width); min-width: 0; height: 36px; min-height: 36px; padding: 0 10px; font-size: .8rem; line-height: 1.2; white-space: nowrap; }
+.inventory-session-management { margin-left: auto; }
+.inventory-session-actions .inventory-search { flex: 1 1 480px; display: grid; gap: 8px; margin: 0; min-width: 0; }
+.inventory-search p { margin: 0; color: var(--muted); }
+.inventory-search-controls { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr) repeat(2,var(--inventory-action-width)); align-items: center; }
+.inventory-search-controls input { width: 100%; max-width: none; height: 36px; padding: 0 10px; font-size: .82rem; min-width: 0; border: 1px solid var(--border); }
+.inventory-session-meta-value { overflow-wrap: anywhere; }
+.inventory-session-meta-item { min-width: 0; }
+.inventory-scope-details { margin-top: 6px; color: #101828; font-size: .9rem; line-height: 1.35; }
+.inventory-scope-details summary { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; list-style: none; }
+.inventory-scope-details summary::-webkit-details-marker { display: none; }
+.inventory-scope-details summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.inventory-scope-preview { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
+.inventory-scope-toggle { flex-shrink: 0; white-space: nowrap; color: #475467; font-size: .78rem; text-decoration: underline; text-underline-offset: 3px; }
+.inventory-scope-hide, .inventory-scope-details[open] .inventory-scope-show { display: none; }
+.inventory-scope-details[open] .inventory-scope-hide { display: inline; }
+.inventory-scope-list { max-height: 180px; overflow-y: auto; margin: 8px 0 0; padding: 8px 8px 8px 24px; border-top: 1px solid rgba(15,23,42,.1); background: #f8fafc; overflow-wrap: anywhere; }
+.inventory-scope-list li + li { margin-top: 4px; }
+@media (max-width: 720px) {
+    .app-main { padding-left: 16px; padding-right: 16px; }
+    .inventory-session-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
+    .inventory-session-management { margin-left: 0; }
+    .inventory-action-buttons { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .inventory-session-actions .ui-btn, .inventory-session-actions form { width: 100%; }
+    .inventory-search-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .inventory-search-controls input { grid-column: 1/-1; }
+    .inventory-search .ui-btn { width: 100%; }
+    .inventory-table-pagination-controls { width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .inventory-table-pagination .ui-btn { width: 100%; }
+    .inventory-kpi-bar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (pointer: coarse) {
+    .inventory-search-controls input { font-size: 16px; }
+    .inventory-session-actions .ui-btn, .inventory-search .ui-btn { height: 44px; min-height: 44px; }
+}
+
+.inventory-header-actions { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
+.inventory-header-actions form { margin: 0; }
+@media (max-width: 600px) {
+    .inventory-header-actions { width: 100%; }
+    .inventory-header-actions .inv-mobile-scan-block { min-width: 0; }
+}

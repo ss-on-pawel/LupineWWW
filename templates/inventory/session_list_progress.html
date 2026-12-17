@@ -1,0 +1,3 @@
+<div class="inventory-progress-heading"><span>Odczyt / potwierdzenie</span><strong>{% if session.progress.snapshot_total %}{{ session.progress_percent }}%{% else %}—{% endif %}</strong></div>
+{% if session.progress.snapshot_total %}<progress class="inventory-progress-bar" max="{{ session.progress.snapshot_total }}" value="{{ session.progress.read_count }}" aria-label="Odczyt lub potwierdzenie pozycji">{{ session.progress_percent }}%</progress>{% else %}<div class="inventory-progress-empty" aria-hidden="true"></div>{% endif %}
+<div class="inventory-progress-caption">{% if session.progress.snapshot_total %}{{ session.progress.read_count }} z {{ session.progress.snapshot_total }} pozycji{% else %}Brak pozycji w dostępnym zakresie{% endif %}</div>

@@ -1,0 +1,2 @@
+<div class="branch-statuses"><span class="branch-pill branch-pill--{{ branch_row.status_variant }}">{{ branch_row.status_label }}</span>{% if branch_row.partial_access %}<span class="branch-pill">Dostęp częściowy</span>{% endif %}</div>
+{% if branch_row.session_count %}<p class="branch-status-note">Spisy w dostępnym zakresie: {{ branch_row.session_count }}. {{ branch_row.status_note }}</p>{% endif %}

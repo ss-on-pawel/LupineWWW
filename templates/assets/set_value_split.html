@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block extra_head %}
+{% include 'assets/collection_styles.html' %}
+<style>
+.value-split {max-width:1000px;margin:auto;padding:clamp(12px,3vw,24px)}
+.value-split table {width:100%;border-collapse:collapse;text-align:left}
+.value-split td,.value-split th {padding:12px 8px;vertical-align:top;border-bottom:1px solid var(--border,#ddd);overflow-wrap:anywhere}
+.value-split .table-scroll {overflow-x:auto;max-width:100%}
+.value-split table input {width:140px;max-width:100%;box-sizing:border-box}
+.value-split textarea {width:100%;box-sizing:border-box}
+.value-split .errorlist {color:var(--danger,#b42318)}
+.value-split .actions {display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+</style>
+{% endblock %}
+{% block content %}
+<section class="card collection-page value-split">
+<h1 class="app-page-title app-page-title--standalone">Rozwiąż zestaw z podziałem wartości</h1>
+{% if error %}<p role="alert" class="errorlist">{{ error }}</p>{% endif %}
+{% if form %}
+<p>{{ collection.name }}. Wpisz kwoty dla wszystkich kartotek, także dla dotychczasowej nadrzędnej. Możesz pozostawić na niej część wartości albo wpisać 0,00 zł. Wszystkie kartoteki pozostaną w ewidencji jako samodzielne wpisy.</p>
+<p>Wartość przed podziałem: <strong>{% if source_total != None %}{{ source_total|floatformat:2 }} zł{% else %}nieustalona — najpierw uzupełnij wartość kartoteki nadrzędnej{% endif %}</strong>. Suma po podziale musi być identyczna co do grosza. Kwoty nie są dzielone automatycznie.</p>
+<p>Numery własne, kody i historia zostaną zachowane. Elementy przestaną korzystać z numeru nadrzędnego; pusty numer własny pozostanie pusty. Włączona amortyzacja lub zapisane parametry planu oraz aktywny spis blokują tę operację.</p>
+{% if preview %}
+<h2>Sprawdź podział przed zapisem</h2>
+<p>Data operacji: {{ preview.action_date }}. Uzasadnienie: {{ preview.reason }}</p>
+<div class="table-scroll"><table>
+<thead><tr><th scope="col">Kartoteka</th><th scope="col">Wartość przed</th><th scope="col">Wartość po</th><th scope="col">Własny numer po rozwiązaniu</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td data-label="Kartoteka">{{ row.asset.name }} · {{ row.asset.barcode }}{% if row.parent %}<br><strong>Dotychczasowa nadrzędna — zostanie zachowana</strong>{% endif %}</td><td data-label="Wartość przed">{% if row.asset.purchase_value != None %}{{ row.asset.purchase_value|floatformat:2 }} zł{% else %}Nieustalona{% endif %}</td><td data-label="Wartość po">{{ row.after|floatformat:2 }} zł</td><td data-label="Własny numer po rozwiązaniu">{{ row.asset.inventory_number|default:'Brak numeru własnego' }}</td></tr>{% endfor %}</tbody>
+<tfoot><tr><th scope="row">Suma</th><td data-label="Suma przed">{{ preview.total|floatformat:2 }} zł</td><td data-label="Suma po">{{ preview.total|floatformat:2 }} zł</td><td></td></tr></tfoot>
+</table></div>
+<p><strong>Potwierdzenie zakończy wszystkie powiązania tego zestawu i zapisze powyższe kwoty.</strong> Zmiana dotyczy bieżącej ewidencji; data operacji jest zapisywana w historii. Dawne migawki spisów i dokumenty pozostaną zachowane.</p>
+<form method="post">{% csrf_token %}
+<input type="hidden" name="step" value="confirm"><input type="hidden" name="confirmation" value="{{ confirmation }}">
+<div class="actions"><button class="ui-btn ui-btn--primary">{% if request.user.profile.changes_require_approval %}Przekaż podział do zatwierdzenia{% else %}Potwierdzam podział i rozwiązanie zestawu{% endif %}</button><a class="ui-btn ui-btn--secondary" href="{% url 'assets:collection-detail' collection_id %}">Anuluj</a></div>
+</form>
+<details><summary>Zmień kwoty lub uzasadnienie</summary>
+{% endif %}
+<form method="post">{% csrf_token %}
+<input type="hidden" name="step" value="preview">{{ form.state_token }}{{ form.state_token.errors }}{{ form.non_field_errors }}
+<p>{{ form.action_date.label_tag }} {{ form.action_date }} {{ form.action_date.errors }}</p>
+<p>Data opisuje operację w historii; nie powoduje przeliczenia ewidencji wstecz. Zapis nastąpi po potwierdzeniu lub zatwierdzeniu wniosku.</p>
+<p>{{ form.reason.label_tag }} {{ form.reason }} {{ form.reason.errors }}</p>
+<div class="table-scroll"><table>
+<thead><tr><th scope="col">Kartoteka</th><th scope="col">Wartość przed</th><th scope="col">Wartość po podziale (zł)</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td data-label="Kartoteka"><label for="{{ row.field.id_for_label }}">{{ row.asset.name }} · {{ row.asset.barcode }}{% if row.parent %}<br><strong>Dotychczasowa nadrzędna</strong>{% endif %}</label></td><td data-label="Wartość przed">{% if row.asset.purchase_value != None %}{{ row.asset.purchase_value|floatformat:2 }} zł{% else %}Nieustalona{% endif %}</td><td data-label="Wartość po podziale (zł)">{{ row.field }}{{ row.field.errors }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<div class="actions"><button class="ui-btn ui-btn--primary">Pokaż podgląd podziału</button><a class="ui-btn ui-btn--secondary" href="{% url 'assets:collection-detail' collection_id %}">Anuluj</a></div>
+</form>
+{% if preview %}</details>{% endif %}
+{% else %}<a class="ui-btn ui-btn--secondary" href="{% url 'assets:list' %}">Wróć do ewidencji</a>{% endif %}
+</section>
+{% endblock %}

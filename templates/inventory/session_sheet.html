@@ -1,0 +1,751 @@
+{% extends "base.html" %}
+
+{% block title %}Arkusz spisu {{ session.number }}{% endblock %}
+
+{% block extra_head %}
+    <style>
+        .inventory-sheet-screenbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .inventory-sheet-page {
+            width: min(100%, 210mm);
+            overflow-x: auto;
+            margin: 0 auto;
+            color: #111827;
+            background: #ffffff;
+            font-family: "Times New Roman", Times, serif;
+        }
+
+        .inventory-sheet-document {
+            box-sizing: border-box;
+            width: 210mm;
+            height: 297mm;
+            margin: 0 auto 8mm;
+            overflow: hidden;
+            padding: 8mm 9mm 10mm;
+            border: 1.2pt solid #111827;
+            background: #ffffff;
+            font-size: 10pt;
+            line-height: 1.15;
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .inventory-sheet-document:last-child {
+            page-break-after: auto;
+            break-after: auto;
+        }
+
+        .inventory-sheet-topline {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: start;
+            margin-bottom: 2mm;
+            font-size: 9pt;
+        }
+
+        .inventory-sheet-stamp {
+            min-width: 42mm;
+            min-height: 6mm;
+            text-align: left;
+        }
+
+        .inventory-sheet-page-no {
+            min-width: 34mm;
+            text-align: right;
+        }
+
+        .inventory-sheet-title {
+            margin: 0;
+            text-align: center;
+            font-size: 16pt;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .inventory-sheet-subtitle {
+            margin: 1mm 0 4mm;
+            text-align: center;
+            font-size: 11pt;
+        }
+
+        .inventory-sheet-field-row,
+        .inventory-sheet-two-column-row,
+        .inventory-sheet-committee-grid {
+            display: grid;
+            gap: 5mm;
+            margin-bottom: 2mm;
+        }
+
+        .inventory-sheet-field-row {
+            grid-template-columns: 48mm 1fr;
+        }
+
+        .inventory-sheet-two-column-row,
+        .inventory-sheet-committee-grid {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+
+        .inventory-sheet-inline-field {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 4px;
+            align-items: end;
+            min-width: 0;
+        }
+
+        .inventory-sheet-time-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 0;
+            margin: 4mm 0;
+        }
+
+        .inventory-sheet-time-line {
+            display: inline-block;
+            width: 31mm;
+            min-height: 1.12em;
+            margin-right: 6mm;
+            border-bottom: 1px dotted #111827;
+        }
+
+        .inventory-sheet-time-line.is-short {
+            width: 21mm;
+        }
+
+        .inventory-sheet-line {
+            display: block;
+            min-height: 1.12em;
+            border-bottom: 1px dotted #111827;
+        }
+
+        .inventory-sheet-caption {
+            margin: 1mm 0 0;
+            text-align: center;
+            font-size: 8pt;
+        }
+
+        .inventory-sheet-small-label {
+            font-size: 8pt;
+        }
+
+        .inventory-sheet-committee-title {
+            margin: 3mm 0 1mm;
+            font-weight: 700;
+        }
+
+        .inventory-sheet-person-lines {
+            display: grid;
+            gap: 2mm;
+            margin-top: 2mm;
+        }
+
+        .inventory-sheet-table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            font-size: 7.2pt;
+            line-height: 1.08;
+        }
+
+        .inventory-sheet-table th,
+        .inventory-sheet-table td {
+            padding: 2px 3px;
+            border: 1px solid #111827;
+            vertical-align: middle;
+            overflow-wrap: anywhere;
+            hyphens: auto;
+        }
+
+        .inventory-sheet-table th {
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .inventory-sheet-table .inventory-sheet-column-numbers td {
+            height: 5mm;
+            text-align: center !important;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .inventory-sheet-table td:nth-child(1),
+        .inventory-sheet-table td:nth-child(4),
+        .inventory-sheet-table td:nth-child(5),
+        .inventory-sheet-table td:nth-child(6),
+        .inventory-sheet-table td:nth-child(7) {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .inventory-sheet-table td:nth-child(4),
+        .inventory-sheet-table td:nth-child(8) {
+            text-align: center;
+        }
+
+        .inventory-sheet-empty-note {
+            padding: 8px;
+            border: 1px solid #111827;
+            font-size: 9pt;
+        }
+
+        .inventory-sheet-js-template {
+            display: none;
+        }
+
+        .inventory-sheet-signature-block {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+            gap: 10mm;
+            margin-top: 7mm;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .inventory-sheet-material-signature {
+            text-align: center;
+        }
+
+        .inventory-sheet-material-signature .inventory-sheet-line {
+            width: 42mm;
+            margin: 10mm auto 1mm;
+        }
+
+        .inventory-sheet-valuation-row,
+        .inventory-sheet-signature-row {
+            display: grid;
+            gap: 4px;
+            align-items: end;
+            margin-bottom: 2mm;
+        }
+
+        .inventory-sheet-valuation-row {
+            grid-template-columns: auto 1fr 38mm;
+        }
+
+        .inventory-sheet-signature-row {
+            grid-template-columns: 38mm 1fr 38mm;
+        }
+
+        .inventory-sheet-signature-caption {
+            grid-column: 2 / 4;
+            display: grid;
+            grid-template-columns: 1fr 38mm;
+            gap: 4px;
+            font-size: 8pt;
+            text-align: center;
+        }
+
+        .inventory-sheet-committee-signatures-title {
+            margin: 4mm 0 2mm;
+            font-weight: 700;
+        }
+
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+
+        @media print {
+            html,
+            body {
+                width: auto !important;
+                background: #ffffff !important;
+            }
+
+            .app-header,
+            .inventory-sheet-screenbar {
+                display: none !important;
+            }
+
+            .app-main,
+            .content {
+                display: block !important;
+                width: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+
+            .inventory-sheet-page {
+                width: auto;
+                overflow: visible;
+                margin: 0;
+            }
+
+            .inventory-sheet-document {
+                width: 210mm;
+                height: 297mm;
+                margin: 0;
+                padding: 8mm 9mm 10mm;
+                border: 1.2pt solid #111827;
+            }
+
+            .inventory-sheet-table {
+                font-size: 7pt;
+            }
+
+            .inventory-sheet-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<h1 class="app-page-title app-page-title--standalone app-page-heading--screen">Arkusz spisu z natury</h1>
+    <div class="inventory-sheet-screenbar">
+        <a class="ui-btn ui-btn--secondary" href="{% url 'inventory:session-detail' session.pk %}">Powrót do sesji</a>
+        <button class="ui-btn ui-btn--secondary" type="button" onclick="window.print()">Drukuj / PDF</button>
+    </div>
+
+    <section class="inventory-sheet-page" id="inventorySheetPages">
+        {% for sheet_page in inventory_sheet_pages %}
+            <article class="inventory-sheet-document">
+                <div class="inventory-sheet-topline">
+                    <div class="inventory-sheet-stamp">{% if forloop.first %}pieczęć{% endif %}</div>
+                    <div class="inventory-sheet-page-no">Str. ...............</div>
+                </div>
+
+                {% if forloop.first %}
+                    <h1 class="inventory-sheet-title">Arkusz spisu z natury</h1>
+                    <p class="inventory-sheet-subtitle">uniwersalny</p>
+
+                    <div class="inventory-sheet-field-row">
+                        <div>Rodzaj inwentaryzacji</div>
+                        <div class="inventory-sheet-inline-field">
+                            <span>-</span>
+                            <span class="inventory-sheet-line"></span>
+                        </div>
+                    </div>
+                    <div class="inventory-sheet-field-row">
+                        <div>Sposób przeprowadzenia</div>
+                        <div class="inventory-sheet-inline-field">
+                            <span>-</span>
+                            <span class="inventory-sheet-line"></span>
+                        </div>
+                    </div>
+
+                    <div class="inventory-sheet-two-column-row">
+                        <div>
+                            <span class="inventory-sheet-line"></span>
+                            <p class="inventory-sheet-caption">(Nazwa i adres jednostki inwentaryzowanej)</p>
+                        </div>
+                        <div>
+                            <span class="inventory-sheet-line"></span>
+                            <p class="inventory-sheet-caption">(Imię i nazwisko osoby materialnie odpowiedzialnej)</p>
+                        </div>
+                    </div>
+
+                    <div class="inventory-sheet-committee-grid">
+                        <div>
+                            <div class="inventory-sheet-committee-title">Skład komisji inwentaryzacyjnej: <span class="inventory-sheet-small-label">(zespołu spisującego)</span></div>
+                            <div class="inventory-sheet-small-label">(Imię, nazwisko i stanowisko służbowe)</div>
+                            <div class="inventory-sheet-person-lines">
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="inventory-sheet-committee-title">Inne osoby obecne przy spisie:</div>
+                            <div class="inventory-sheet-small-label">(Imię, nazwisko i stanowisko służbowe)</div>
+                            <div class="inventory-sheet-person-lines">
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="inventory-sheet-time-row">
+                        <span>Spis rozpoczęto dn.</span><span class="inventory-sheet-time-line"></span><span>o godz.</span><span class="inventory-sheet-time-line is-short"></span><span>zakończono dn.</span><span class="inventory-sheet-time-line"></span><span>o godzinie</span><span class="inventory-sheet-time-line is-short"></span>
+                    </div>
+                {% endif %}
+
+                {% if sheet_page.items %}
+                    <table class="inventory-sheet-table">
+                        <colgroup>
+                            <col style="width: 5%;">
+                            <col style="width: 15%;">
+                            <col style="width: 39%;">
+                            <col style="width: 7%;">
+                            <col style="width: 10%;">
+                            <col style="width: 8%;">
+                            <col style="width: 8%;">
+                            <col style="width: 8%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>Lp.</th>
+                                <th>KTM - symbol indeksu</th>
+                                <th>Nazwa<br>(określenie) przedmiotu<br>spisywanego</th>
+                                <th>J.m.</th>
+                                <th>Ilość<br>stwierdzona</th>
+                                <th>Cena</th>
+                                <th>Wartość</th>
+                                <th>Uwagi</th>
+                            </tr>
+                            <tr class="inventory-sheet-column-numbers">
+                                <td>1</td>
+                                <td>2</td>
+                                <td>3</td>
+                                <td>4</td>
+                                <td>5</td>
+                                <td>6</td>
+                                <td>7</td>
+                                <td>8</td>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in sheet_page.items %}
+                                <tr>
+                                    <td>{{ item.sheet_row_number }}</td>
+                                    <td>{{ item.snapshot.inventory_number }}</td>
+                                    <td>{{ item.snapshot.name }}</td>
+                                    <td>{{ item.sheet_unit_label }}</td>
+                                    <td>{{ item.actual_quantity }}</td>
+                                    <td>{{ item.sheet_unit_price_display }}</td>
+                                    <td>{{ item.sheet_total_value_display }}</td>
+                                    <td></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% elif not inventory_work_items %}
+                    <div class="inventory-sheet-empty-note">Brak pozycji objętych arkuszem.</div>
+                {% endif %}
+
+                {% if sheet_page.show_summary %}
+                    <section class="inventory-sheet-signature-block" aria-label="Podpisy">
+                        <div class="inventory-sheet-material-signature">
+                            <div>Podpis osoby materialnie odpowiedzialnej</div>
+                            <span class="inventory-sheet-line"></span>
+                            <div class="inventory-sheet-small-label">(podpis)</div>
+                        </div>
+                        <div>
+                            <div class="inventory-sheet-valuation-row">
+                                <span>Wycenił</span>
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                            </div>
+                            <div class="inventory-sheet-signature-caption">
+                                <span>(Imię i nazwisko)</span>
+                                <span>(podpis)</span>
+                            </div>
+                            <div class="inventory-sheet-committee-signatures-title">Skład Komisji Inwentaryzacyjnej</div>
+                            <div class="inventory-sheet-signature-row">
+                                <span>Przewodniczący</span>
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                            </div>
+                            <div class="inventory-sheet-signature-caption">
+                                <span>(Imię i nazwisko)</span>
+                                <span>(podpis)</span>
+                            </div>
+                            <div class="inventory-sheet-signature-row">
+                                <span>Członkowie</span>
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                            </div>
+                            <div class="inventory-sheet-signature-row">
+                                <span></span>
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                            </div>
+                            <div class="inventory-sheet-signature-row">
+                                <span></span>
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                            </div>
+                            <div class="inventory-sheet-signature-row">
+                                <span>Sprawdził</span>
+                                <span class="inventory-sheet-line"></span>
+                                <span class="inventory-sheet-line"></span>
+                            </div>
+                        </div>
+                    </section>
+                {% endif %}
+            </article>
+        {% endfor %}
+    </section>
+
+    <template id="inventorySheetFirstHeader">
+        <h1 class="inventory-sheet-title">Arkusz spisu z natury</h1>
+        <p class="inventory-sheet-subtitle">uniwersalny</p>
+
+        <div class="inventory-sheet-field-row">
+            <div>Rodzaj inwentaryzacji</div>
+            <div class="inventory-sheet-inline-field">
+                <span>-</span>
+                <span class="inventory-sheet-line"></span>
+            </div>
+        </div>
+        <div class="inventory-sheet-field-row">
+            <div>Sposób przeprowadzenia</div>
+            <div class="inventory-sheet-inline-field">
+                <span>-</span>
+                <span class="inventory-sheet-line"></span>
+            </div>
+        </div>
+
+        <div class="inventory-sheet-two-column-row">
+            <div>
+                <span class="inventory-sheet-line"></span>
+                <p class="inventory-sheet-caption">(Nazwa i adres jednostki inwentaryzowanej)</p>
+            </div>
+            <div>
+                <span class="inventory-sheet-line"></span>
+                <p class="inventory-sheet-caption">(Imię i nazwisko osoby materialnie odpowiedzialnej)</p>
+            </div>
+        </div>
+
+        <div class="inventory-sheet-committee-grid">
+            <div>
+                <div class="inventory-sheet-committee-title">Skład komisji inwentaryzacyjnej: <span class="inventory-sheet-small-label">(zespołu spisującego)</span></div>
+                <div class="inventory-sheet-small-label">(Imię, nazwisko i stanowisko służbowe)</div>
+                <div class="inventory-sheet-person-lines">
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                </div>
+            </div>
+            <div>
+                <div class="inventory-sheet-committee-title">Inne osoby obecne przy spisie:</div>
+                <div class="inventory-sheet-small-label">(Imię, nazwisko i stanowisko służbowe)</div>
+                <div class="inventory-sheet-person-lines">
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="inventory-sheet-time-row">
+            <span>Spis rozpoczęto dn.</span><span class="inventory-sheet-time-line"></span><span>o godz.</span><span class="inventory-sheet-time-line is-short"></span><span>zakończono dn.</span><span class="inventory-sheet-time-line"></span><span>o godzinie</span><span class="inventory-sheet-time-line is-short"></span>
+        </div>
+    </template>
+
+    <template id="inventorySheetTableShell">
+        <table class="inventory-sheet-table">
+            <colgroup>
+                <col style="width: 5%;">
+                <col style="width: 15%;">
+                <col style="width: 39%;">
+                <col style="width: 7%;">
+                <col style="width: 10%;">
+                <col style="width: 8%;">
+                <col style="width: 8%;">
+                <col style="width: 8%;">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>Lp.</th>
+                    <th>KTM - symbol indeksu</th>
+                    <th>Nazwa<br>(określenie) przedmiotu<br>spisywanego</th>
+                    <th>J.m.</th>
+                    <th>Ilość<br>stwierdzona</th>
+                    <th>Cena</th>
+                    <th>Wartość</th>
+                    <th>Uwagi</th>
+                </tr>
+                <tr class="inventory-sheet-column-numbers">
+                    <td>1</td>
+                    <td>2</td>
+                    <td>3</td>
+                    <td>4</td>
+                    <td>5</td>
+                    <td>6</td>
+                    <td>7</td>
+                    <td>8</td>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </template>
+
+    <template id="inventorySheetRows">
+        {% for item in inventory_work_items %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ item.snapshot.inventory_number }}</td>
+                <td>{{ item.snapshot.name }}</td>
+                <td>{{ item.sheet_unit_label }}</td>
+                <td>{{ item.actual_quantity }}</td>
+                <td>{{ item.sheet_unit_price_display }}</td>
+                <td>{{ item.sheet_total_value_display }}</td>
+                <td></td>
+            </tr>
+        {% endfor %}
+    </template>
+
+    <template id="inventorySheetEmptyNote">
+        <div class="inventory-sheet-empty-note">Brak pozycji objętych arkuszem.</div>
+    </template>
+
+    <template id="inventorySheetSignature">
+        <section class="inventory-sheet-signature-block" aria-label="Podpisy">
+            <div class="inventory-sheet-material-signature">
+                <div>Podpis osoby materialnie odpowiedzialnej</div>
+                <span class="inventory-sheet-line"></span>
+                <div class="inventory-sheet-small-label">(podpis)</div>
+            </div>
+            <div>
+                <div class="inventory-sheet-valuation-row">
+                    <span>Wycenił</span>
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                </div>
+                <div class="inventory-sheet-signature-caption">
+                    <span>(Imię i nazwisko)</span>
+                    <span>(podpis)</span>
+                </div>
+                <div class="inventory-sheet-committee-signatures-title">Skład Komisji Inwentaryzacyjnej</div>
+                <div class="inventory-sheet-signature-row">
+                    <span>Przewodniczący</span>
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                </div>
+                <div class="inventory-sheet-signature-caption">
+                    <span>(Imię i nazwisko)</span>
+                    <span>(podpis)</span>
+                </div>
+                <div class="inventory-sheet-signature-row">
+                    <span>Członkowie</span>
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                </div>
+                <div class="inventory-sheet-signature-row">
+                    <span></span>
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                </div>
+                <div class="inventory-sheet-signature-row">
+                    <span></span>
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                </div>
+                <div class="inventory-sheet-signature-row">
+                    <span>Sprawdził</span>
+                    <span class="inventory-sheet-line"></span>
+                    <span class="inventory-sheet-line"></span>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <script>
+        (function () {
+            const pagesContainer = document.getElementById("inventorySheetPages");
+            const firstHeaderTemplate = document.getElementById("inventorySheetFirstHeader");
+            const tableTemplate = document.getElementById("inventorySheetTableShell");
+            const rowsTemplate = document.getElementById("inventorySheetRows");
+            const emptyNoteTemplate = document.getElementById("inventorySheetEmptyNote");
+            const signatureTemplate = document.getElementById("inventorySheetSignature");
+
+            if (!pagesContainer || !tableTemplate || !rowsTemplate) {
+                return;
+            }
+
+            const sourceRows = Array.from(rowsTemplate.content.querySelectorAll("tr"));
+            let isPaginating = false;
+
+            function createPage(pageIndex) {
+                const page = document.createElement("article");
+                page.className = "inventory-sheet-document";
+
+                const topLine = document.createElement("div");
+                topLine.className = "inventory-sheet-topline";
+                topLine.innerHTML = "<div class=\"inventory-sheet-stamp\">" + (pageIndex === 0 ? "pieczęć" : "") + "</div><div class=\"inventory-sheet-page-no\">Str. ...............</div>";
+                page.appendChild(topLine);
+
+                if (pageIndex === 0 && firstHeaderTemplate) {
+                    page.appendChild(firstHeaderTemplate.content.cloneNode(true));
+                }
+
+                const table = tableTemplate.content.firstElementChild.cloneNode(true);
+                page.appendChild(table);
+                pagesContainer.appendChild(page);
+                return page;
+            }
+
+            function overflows(page) {
+                return page.scrollHeight > page.clientHeight + 1;
+            }
+
+            function addSignature(page) {
+                const signature = signatureTemplate.content.firstElementChild.cloneNode(true);
+                page.appendChild(signature);
+                return signature;
+            }
+
+            function paginateInventorySheet() {
+                if (isPaginating) {
+                    return;
+                }
+                isPaginating = true;
+                pagesContainer.innerHTML = "";
+
+                if (!sourceRows.length) {
+                    const emptyPage = createPage(0);
+                    emptyPage.querySelector(".inventory-sheet-table").remove();
+                    if (emptyNoteTemplate) {
+                        emptyPage.appendChild(emptyNoteTemplate.content.cloneNode(true));
+                    }
+                    addSignature(emptyPage);
+                    isPaginating = false;
+                    return;
+                }
+
+                let pageIndex = 0;
+                let currentPage = createPage(pageIndex);
+                let currentBody = currentPage.querySelector("tbody");
+
+                sourceRows.forEach(function (sourceRow) {
+                    const row = sourceRow.cloneNode(true);
+                    currentBody.appendChild(row);
+
+                    if (overflows(currentPage) && currentBody.rows.length > 1) {
+                        currentBody.removeChild(row);
+                        pageIndex += 1;
+                        currentPage = createPage(pageIndex);
+                        currentBody = currentPage.querySelector("tbody");
+                        currentBody.appendChild(row);
+                    }
+                });
+
+                const signature = addSignature(currentPage);
+                if (overflows(currentPage)) {
+                    currentPage.removeChild(signature);
+                    pageIndex += 1;
+                    currentPage = createPage(pageIndex);
+                    currentPage.querySelector(".inventory-sheet-table").remove();
+                    addSignature(currentPage);
+                }
+
+                isPaginating = false;
+            }
+
+            function schedulePagination() {
+                window.requestAnimationFrame(paginateInventorySheet);
+            }
+
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(schedulePagination);
+            } else {
+                window.addEventListener("load", schedulePagination);
+            }
+
+            window.addEventListener("beforeprint", paginateInventorySheet);
+            window.addEventListener("resize", schedulePagination);
+            document.addEventListener("DOMContentLoaded", schedulePagination);
+        })();
+    </script>
+{% endblock %}

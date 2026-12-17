@@ -1,0 +1,6 @@
+<div class="branches">
+ <div class="branch-top app-page-header"><div><h1 class="app-page-title">{{ branch.location.name }}</h1><span class="branch-code">{{ branch.location.code }}</span></div><a class="ui-btn ui-btn--secondary" href="{% url 'assets:catalog' %}">Ewidencja ogólna</a></div>
+ <p class="branch-scope">Zakres: {% if branch_full_access %}filia i lokalizacje podrzędne{% else %}przypisane lokalizacje tej filii{% endif %}.</p>
+ {% include 'locations/branch_status.html' %}
+ <nav class="branch-tabs" aria-label="Sekcje filii"><a class="ui-btn ui-btn--secondary" href="{{ branch_back_url }}">Filie</a><a class="ui-btn ui-btn--secondary" href="{% url 'assets:list' %}?branch={{ branch.pk }}">Ewidencja</a><a class="ui-btn ui-btn--secondary" href="{% url 'branches:locations' branch.pk %}{{ branch_query }}">Lokalizacje</a></nav>
+</div>

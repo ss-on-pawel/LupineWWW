@@ -1,0 +1,4 @@
+# Security update within Django 5.2; retain each instance's existing PDF/image stack.
+Django==5.2.19
+asgiref==3.13.0
+sqlparse==0.6.1
